@@ -128,9 +128,9 @@ const CONFIG = {
   direction: -1,       // -1: 反時計回り（上面がスタート側へ向かってくる） 1: 時計回り
 
   // --- 走る・ジャンプ ---
-  runSpeed: 90,        // 走る速さ
+  runSpeed: 80,        // 走る速さ
   jumpSpeed: 230,      // ジャンプの縦の強さ（大きいほど高く跳ぶ）
-  jumpSpeedX: 120,     // ジャンプの横の速さ（大きいほど遠くへ跳ぶ）
+  jumpSpeedX: 110,     // ジャンプの横の速さ（大きいほど遠くへ跳ぶ）
   slopeLoss: 0.65,      // 斜面からのジャンプで横の速さが弱まる度合い（0で弱まらない）
   airAccel: 270,       // 空中でRUN・BACKを押したときの加速の強さ
   tuckHeight: 18,      // ▲で足を上げる量（画面上の長さ）
@@ -165,8 +165,8 @@ const MODES = {
   twin: {
     name: 'デュアルダイヤ', note: 'ひし形 × 2',
     speedDeg: 30,     // 回転速度（度/秒）
-    start: { x: 0,   y: 420, w: 55 },
-    goal:  { x: 392, y: 460, w: 55 },
+    start: { x: 0,   y: 430, w: 70 },
+    goal:  { x: 392, y: 450, w: 60 },
     obstacles: [
       { type: 'd', x: 145, y: 485, angle: 180 },   // 1つ目
       { type: 'd', x: 315, y: 485, angle: 90 }     // 2つ目
@@ -175,8 +175,8 @@ const MODES = {
   dx: {
     name: 'D&X', note: 'ひし形 ＋ 十字',
     speedDeg: 22.5,   // 回転速度（度/秒）
-    start: { x: 0,   y: 420, w: 55 },
-    goal:  { x: 392, y: 460, w: 55 },
+    start: { x: 0,   y: 430, w: 70 },
+    goal:  { x: 392, y: 450, w: 60 },
     obstacles: [
       { type: 'd', x: 150, y: 485, angle: 195 },
       { type: 'x', x: 311, y: 485, angle: 45 }
@@ -185,8 +185,8 @@ const MODES = {
   xx: {
     name: 'ツインX', note: '十字 × 2',
     speedDeg: 24,
-    start: { x: 0,   y: 420, w: 55 },
-    goal:  { x: 392, y: 460, w: 55 },
+    start: { x: 0,   y: 430, w: 70 },
+    goal:  { x: 392, y: 450, w: 60 },
     obstacles: [
       { type: 'x', x: 145, y: 485, angle: 0 },   // 1つ目
       { type: 'x', x: 315, y: 485, angle: 0 }     // 2つ目
