@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101923">
+<title>SASUKE風チャレンジ 試作0.2</title>
+<meta name="claude:search" content="回転するひし形と十字の足場を渡る、横視点のアスレチックゲーム試作。戻る・走る・ジャンプの3ボタンで遊ぶ。">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing:border-box; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#101923; color:#fff; font-family:system-ui,-apple-system,sans-serif; touch-action:none; }
+  body { display:flex; align-items:center; justify-content:center; }
+  #game-wrap { position:relative; width:min(100vw,56.25vh); height:min(100vh,177.78vw); width:min(100vw,56.25dvh); height:min(100dvh,177.78vw); overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; }
+  button { font-family:inherit; color:#fff; cursor:pointer; }
+  #hud { position:absolute; top:max(10px,env(safe-area-inset-top)); left:12px; right:12px; display:flex; justify-content:space-between; align-items:flex-start; font-size:12px; }
+  .card, #gear, #hud-home { background:#07111dcc; border:1px solid #ffffff33; border-radius:10px; padding:7px 10px; font-size:12px; }
+  #hud-left { display:flex; gap:8px; align-items:center; }
+  #settings { display:none; position:absolute; top:60px; right:12px; width:210px; padding:10px; border-radius:12px; background:#07111df2; border:1px solid #ffffff30; font-size:12px; }
+  #settings.show { display:block; }
+  #settings input { width:100%; }
+  #settings button { width:100%; margin-top:6px; background:#263c52; border:1px solid #ffffff44; border-radius:8px; padding:6px; }
+  #controls { position:absolute; left:10px; right:10px; bottom:max(16px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:12px; }
+  #move-row { display:flex; gap:8px; }
+  .control { flex:1; min-width:0; height:100px; border:2px solid #ffffffcc; border-radius:18px; font-weight:800; font-size:16px; background:var(--button,#263c52); box-shadow:0 5px 0 #0b1724; touch-action:none; }
+  #up { flex:none; width:100%; height:86px; background:var(--up,#f57c00); }
+  #jump { background:var(--jump,#176c70); }
+  .control.active { transform:translateY(4px); box-shadow:0 1px 0 #0b1724; filter:brightness(1.4); }
+  #overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:#07111daa; padding:24px; text-align:center; }
+  #overlay.show { display:flex; }
+  #overlay-card { max-width:280px; background:#1c2d40; border:1px solid #ffffff33; border-radius:18px; padding:22px; }
+  #home { position:absolute; inset:0; z-index:2; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px; background:linear-gradient(#1c3449,#0d1926); text-align:center; }
+  #home.show { display:flex; }
+  #home h1 { margin:0; font-size:24px; }
+  #home p { margin:0; font-size:12px; color:#b7c8d5; }
+  #mode-list { display:flex; flex-direction:column; gap:12px; width:80%; margin:2px 0; max-height:45%; gap:8px; overflow-y:auto; padding:4px; touch-action:pan-y; }
+  #view-list { display:flex; gap:10px; width:80%; }
+  #view-list .choice { flex:1; padding:12px 2px; opacity:.6; font-size:13px; white-space:nowrap; }
+  #game-wrap.first-person .control { opacity:.75; }
+  #view-list .choice.on { opacity:1; background:#2e8b57; }
+  #view-list .choice.on::before { content:'✓ '; }
+  #help { width:92%; font-size:11px; line-height:1.5; text-align:left; background:#ffffff12; border-radius:10px; padding:8px 10px; color:#dbe7f0; }
+  #help table { width:100%; border-collapse:collapse; margin:3px 0; }
+  #help th { text-align:left; white-space:nowrap; padding-right:8px; }
+  #mode-list .choice { padding:7px 12px; }
+  #result-buttons { display:flex; flex-direction:column; gap:10px; }
+  .choice { background:#263c52; border:3px solid transparent; border-radius:12px; padding:12px 22px; font-size:15px; font-weight:700; }
+  .choice small { display:block; font-weight:400; color:#b7c8d5; }
+  .choice.selected { border-color:#ffd45c; background:#2876a8; }
+#gear { display:none; }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game" width="900" height="1600" aria-label="DXチャレンジ"></canvas>
+  <div id="hud">
+    <div id="hud-left">
+      <button id="hud-home">⌂ ホーム</button>
+      <div class="card"><span id="time">0.0 秒</span></div>
+    </div>
+    <button id="gear">⚙ 設定</button>
+  </div>
+  <div id="settings">
+    <div>回転速度 <b id="speed-value"></b></div>
+    <input id="speed" type="range" min="0" max="90" step="2.5">
+    <button id="direction"></button>
+    <button id="defaults">初期値に戻す</button>
+    <button id="settings-home">ホームに戻る</button>
+  </div>
+  <div id="controls">
+    <button class="control" id="up">▲ 足上げ</button>
+    <div id="move-row">
+      <button class="control" id="back">◀ BACK</button>
+      <button class="control" id="run">RUN ▶</button>
+      <button class="control" id="jump">JUMP</button>
+    </div>
+  </div>
+  <div id="home">
+    <h1>SASUKE風チャレンジ</h1>
+    <p>※非公式のファンゲームです。</p>
+    <p>1. 視点を選ぶ</p>
+    <div id="view-list">
+      <button class="choice" data-view="side">横スクロール</button>
+      <button class="choice" data-view="first">一人称</button>
+    </div>
+    <p>2. エリアを選ぶ</p>
+    <div id="mode-list"></div>
+    <div id="help">
+      <b>あそび方</b>：足場から落ちずに、ゴール台の奥まで進めばクリア
+      <table>
+        <tr><th>RUN（→）</th><td>前へ進む</td></tr>
+        <tr><th>BACK（←）</th><td>後ろへ下がる</td></tr>
+        <tr><th>JUMP（スペース）</th><td>ジャンプ（助走で遠くへ）</td></tr>
+        <tr><th>▲足上げ（↑）</th><td>空中で足を上げて障害物をかわす</td></tr>
+        <tr><th>⌂ ホーム（Esc）</th><td>この画面に戻る</td></tr>
+      </table>
+      PCのメニューは ← → で選んでスペースで決定。Rでやり直し
+    </div>
+  </div>
+  <div id="overlay">
+    <div id="overlay-card">
+      <h2 id="overlay-title"></h2>
+      <p id="overlay-text"></p>
+      <div id="result-buttons">
+        <button class="choice" id="restart">リトライ</button>
+        <button class="choice share" id="share">共有する</button>
+        <button class="choice share" id="share-x">Xに投稿</button>
+        <button class="choice" id="to-home">ホームに戻る</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/* ===== ゲームの中身（ここから） ===== */
+// ★調整するときは、この CONFIG の数字を変えてください（座標は右ほどx、下ほどyが大きい）
+const CONFIG = {
+  // --- 共有 ---
+  shareUrl: 'https://kawakou46849.github.io/DXlike-game/',        // 公開したら、ゲームのURLをここに入れる（例 'https://ユーザー名.github.io/dx-game/'）
+
+  // --- ゴールとスタート ---
+  goalLine: 0.5,       // ゴール台のこの割合より奥に立つとクリア（0.5 = 後ろ半分）
+  randomStart: true,   // 足場の最初の角度をランダムにする（足場どうしの角度の差は保つ）
+  landingSlide: 0.7,   // 落下の勢いが斜面の滑りに変わる割合（0: 変わらない 1: 前の版と同じ）
+  landingKeep: 1,      // 着地のときに残る勢い（1: そのまま 0: ぴたっと止まる）
+
+  // --- 回転 ---
+  direction: -1,       // -1: 反時計回り（上面がスタート側へ向かってくる） 1: 時計回り
+
+  // --- 走る・ジャンプ ---
+  runSpeed: 90,        // 走る速さ
+  jumpSpeed: 230,      // ジャンプの縦の強さ（大きいほど高く跳ぶ）
+  jumpSpeedX: 120,     // ジャンプの横の速さ（大きいほど遠くへ跳ぶ）
+  slopeLoss: 0.65,      // 斜面からのジャンプで横の速さが弱まる度合い（0で弱まらない）
+  airAccel: 270,       // 空中でRUN・BACKを押したときの加速の強さ
+  tuckHeight: 18,      // ▲で足を上げる量（画面上の長さ）
+  groundAccel: 450,    // 地上で走り出すときの加速の強さ
+  groundDecel: 600,    // 地上でボタンを離したときの減速の強さ
+  gravity: 900,        // 重力
+  maxSlopeDeg: 60,     // 走って登れる傾斜の上限
+  carry: 0.5,          // 足場の動きがジャンプに乗る割合
+  stick: 30,           // 足場に吸い付く強さ
+  coyoteTime: 0.06,     // 足場を離れた直後もジャンプできる時間（秒）
+  jumpBufferTime: 0.06,// 着地直前に押したジャンプを受け付ける時間（秒）
+
+  // --- 共通 ---
+  viewUp: 180,          // コース全体を画面の上へずらす量（見た目だけ。高さの関係は変わらない）
+  waterY: 640,         // 水面の高さ
+  platformH: 16,       // 台の厚み
+  playerStartX: 10,    // 選手の最初の位置
+
+  // --- 足場の形（全モード共通） ---
+  shapes: {
+    d: { side: 90, sharpDeg: 70 },   // ひし形（side: 一辺, sharpDeg: とがった角）
+    x: { arm: 72, half: 20 }         // 十字（arm: 長さ, half: 太さの半分）
+  },
+
+  // --- 選手の大きさ ---
+  bodySize: 1.6     // 見た目と当たり判定が一緒に変わる
+};
+
+// ★モードごとのコース。ここに1つ追加すると、ホーム画面にボタンが増えます
+// obstacles は足場の一覧。type: 'd'=ひし形 'x'=十字、x,y=中心の位置、angle=最初の角度
+const MODES = {
+  twin: {
+    name: 'デュアルダイヤ', note: 'ひし形 × 2',
+    speedDeg: 30,     // 回転速度（度/秒）
+    start: { x: 0,   y: 420, w: 55 },
+    goal:  { x: 392, y: 460, w: 55 },
+    obstacles: [
+      { type: 'd', x: 145, y: 485, angle: 180 },   // 1つ目
+      { type: 'd', x: 315, y: 485, angle: 90 }     // 2つ目
+    ]
+  },
+  dx: {
+    name: 'D&X', note: 'ひし形 ＋ 十字',
+    speedDeg: 22.5,   // 回転速度（度/秒）
+    start: { x: 0,   y: 420, w: 55 },
+    goal:  { x: 392, y: 460, w: 55 },
+    obstacles: [
+      { type: 'd', x: 150, y: 485, angle: 195 },
+      { type: 'x', x: 311, y: 485, angle: 45 }
+    ]
+  },
+  xx: {
+    name: 'ツインX', note: '十字 × 2',
+    speedDeg: 24,
+    start: { x: 0,   y: 420, w: 55 },
+    goal:  { x: 392, y: 460, w: 55 },
+    obstacles: [
+      { type: 'x', x: 145, y: 485, angle: 0 },   // 1つ目
+      { type: 'x', x: 315, y: 485, angle: 0 }     // 2つ目
+    ]
+  }
+};
+
+// ★見た目の設定（色を変えるときはここ。動きや難しさには影響しません）
+const DESIGN = {
+  skyTop: '#4fb4f0',       // 背景の上の色
+  skyBottom: '#cdeeff',    // 背景の下の色
+  water: '#8a6a45',        // 落ちたところ（水）の色
+  waterLine: '#d2b48c',    // 水面の線
+  platform: '#CC1111',     // 台
+  startTop: '#CC1111',     // スタート台の上の線
+  goalTop: '#222222',      // ゴール台の上の線
+  obstacle: '#ffd45c',     // ひし形と十字の色
+  obstacleEdge: '#009900', // ひし形と十字のふち
+  axle: '#111111',         // 回転軸
+  label: '#12324a',        // コース内の文字
+  body: '#2591EB',         // 選手の体
+  shoe: '#14263d',         // 一人称の靴
+  shoeLine: '#ffffff',     // 靴のふち
+  face: '#f3d2ae',         // 選手の顔
+  button: '#1565e0',       // 左右ボタン
+  jumpButton: '#e53935',   // ジャンプボタン
+  upButton: '#f57c00'      // 足上げボタン
+};
+
+// ★一人称視点の見え方（難しさには影響しません）
+const FIRST_PERSON = {
+  width: 120,      // 足場の横幅（Dの一辺は90）
+  eyeHeight: 34,   // 目の高さ（体の一番上。bodySizeをかけて使う）
+  pitchDeg: 22,    // 下を向く角度（大きいほど足元が見える）
+  zoom: 230,       // 小さいほど視野が広い
+  centerY: 300     // 視線の中心の画面上の位置（小さいほど上）
+};
+
+const BODY_R = 9 * CONFIG.bodySize;
+const BODY_POINTS = [9, 17, 25].map(h => h * CONFIG.bodySize);
+
+function localShape(type) {
+  if (type === 'd') {
+    const s = CONFIG.shapes.d.side, a = CONFIG.shapes.d.sharpDeg / 2 * Math.PI / 180;
+    const h = s * Math.cos(a), w = s * Math.sin(a);
+    return [[0,-h],[w,0],[0,h],[-w,0]];
+  }
+  const a = CONFIG.shapes.x.arm, b = CONFIG.shapes.x.half;
+  return [[-b,-a],[b,-a],[b,-b],[a,-b],[a,b],[b,b],[b,a],[-b,a],[-b,b],[-a,b],[-a,-b],[-b,-b]];
+}
+function vertices(o) {
+  const c = Math.cos(o.angle), s = Math.sin(o.angle);
+  return o.local.map(([x,y]) => [o.x + x*c - y*s, o.y + x*s + y*c]);
+}
+function newGame(modeKey) {
+  const mode = MODES[modeKey];
+  const turn = CONFIG.randomStart ? Math.random() * Math.PI * 2 : 0;  // 全部の足場に同じ角度を足す
+  const obstacles = mode.obstacles.map(o => ({ type: o.type, x: o.x, y: o.y,
+    angle: o.angle * Math.PI/180 + turn, local: localShape(o.type) }));
+  return {
+    p: { x: CONFIG.playerStartX, y: mode.start.y, vx: 0, vy: 0 },  // x,y は足元の位置
+    mode, obstacles,
+    ground: null, coyote: 0, jumpBuffer: 0, tuck: false, runVel: 0, air: false, airVx: 0, slopeFactor: 1, time: 0, result: null
+  };
+}
+// 点(px,py)にいちばん近い図形のふちと、内側にいるかどうかを調べる
+function probe(v, px, py) {
+  let best = null, inside = false;
+  for (let i = 0, j = v.length-1; i < v.length; j = i++) {
+    const [ax,ay] = v[j], [bx,by] = v[i];
+    if ((ay > py) !== (by > py) && px < (bx-ax)*(py-ay)/(by-ay) + ax) inside = !inside;
+    const dx = bx-ax, dy = by-ay;
+    const t = Math.max(0, Math.min(1, ((px-ax)*dx + (py-ay)*dy) / (dx*dx + dy*dy)));
+    const x = ax + t*dx, y = ay + t*dy, dist = Math.hypot(px-x, py-y);
+    if (!best || dist < best.dist) best = { x, y, dist };
+  }
+  best.inside = inside;
+  return best;
+}
+function step(g, input, dt) {
+  if (g.result) return;
+  g.time += dt;
+  const p = g.p;
+  const omega = CONFIG.direction * g.mode.speedDeg * Math.PI/180;
+  for (const o of g.obstacles) o.angle += omega * dt;
+
+  const move = (input.run ? 1 : 0) - (input.back ? 1 : 0);
+  if (input.jump) g.jumpBuffer = CONFIG.jumpBufferTime;
+
+  const gr = g.ground;
+  if (gr) {
+    g.coyote = CONFIG.coyoteTime;
+    // 足場が急なほど、横の速さの倍率を小さくする（平らなら1）
+    const slopeDeg = Math.acos(Math.max(-1, Math.min(1, -gr.ny))) * 180 / Math.PI;
+    g.slopeFactor = Math.max(0, 1 - CONFIG.slopeLoss * slopeDeg / 90);
+    // 足場の動き + 自分の走り（斜面に沿って進む）
+    let tx = -gr.ny, ty = gr.nx;
+    if (g.air) {   // 着地した瞬間は、空中の勢いを引きつぐ
+      const full = (p.vx - gr.svx) * tx + (p.vy - gr.svy) * ty;  // 落下の勢いも含む
+      const flat = (g.airVx - gr.svx) * tx;                      // 横の勢いだけ
+      const v = flat + (full - flat) * CONFIG.landingSlide;
+      g.runVel = Math.max(-CONFIG.runSpeed, Math.min(CONFIG.runSpeed, v)) * CONFIG.landingKeep;
+      g.air = false;
+    }
+    const target = move * CONFIG.runSpeed;
+    const change = (move ? CONFIG.groundAccel : CONFIG.groundDecel) * dt;
+    g.runVel += Math.max(-change, Math.min(change, target - g.runVel));
+    p.vx = gr.svx + tx * g.runVel;
+    p.vy = gr.svy + ty * g.runVel;
+    p.vx -= gr.nx * CONFIG.stick; p.vy -= gr.ny * CONFIG.stick;   // 足場に軽く吸い付く
+  } else {
+    g.coyote -= dt;
+    g.air = true;
+    // 押した向きへの加速だけ。離しても、速さが上限より上でも、勝手には減速しない
+    const max = CONFIG.jumpSpeedX * g.slopeFactor;
+    if (move > 0 && p.vx < max) p.vx = Math.min(max, p.vx + CONFIG.airAccel * dt);
+    if (move < 0 && p.vx > -max) p.vx = Math.max(-max, p.vx - CONFIG.airAccel * dt);
+    p.vy += CONFIG.gravity * dt;
+  }
+  if (input.up) g.jumpBuffer = 0;   // ▲を押している間はジャンプできない
+  const wasTuck = g.tuck;
+  g.tuck = !!input.up && !gr;       // 足を上げるのは空中だけ
+  const points = g.tuck ? [BODY_POINTS[0] + CONFIG.tuckHeight, BODY_POINTS[2]] : BODY_POINTS;
+  if (g.jumpBuffer > 0 && g.coyote > 0) {
+    const sx = gr ? gr.svx : 0, sy = gr ? gr.svy : 0;
+    // 横の初速は、踏み切る直前の走る勢いで決まる（全速なら jumpSpeedX）
+    p.vx = g.runVel / CONFIG.runSpeed * CONFIG.jumpSpeedX * g.slopeFactor + sx * CONFIG.carry;
+    p.vy = -CONFIG.jumpSpeed + Math.min(0, sy) * CONFIG.carry;
+    g.coyote = 0; g.jumpBuffer = 0;
+  }
+  g.jumpBuffer -= dt;
+  if (!gr) g.airVx = p.vx;   // ぶつかる前の横の速さを覚えておく
+  p.x += p.vx * dt;
+  p.y += p.vy * dt;
+
+  // 当たり判定：体が図形の中に入ったら、外へ押し出す
+  g.ground = null;
+  const minUp = Math.cos(CONFIG.maxSlopeDeg * Math.PI/180) - 0.001;
+  const shapes = g.obstacles.map(o => ({ o, v: vertices(o) }));
+  for (const key of ['start','goal']) {
+    const r = g.mode[key];
+    shapes.push({ key, v: [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+CONFIG.platformH],[r.x,r.y+CONFIG.platformH]] });
+  }
+  // 足を下ろした瞬間に足が足場にめり込むと、横へはじかれて滑り落ちる。
+  // そこで、めり込まない高さまで体を真上に持ち上げる
+  if (wasTuck && !g.tuck) {
+    const blocked = y => shapes.some(({ v }) => {
+      const q = probe(v, p.x, y - BODY_POINTS[0]);
+      return q.inside || q.dist < BODY_R - 0.5;
+    });
+    for (let lift = 0; lift <= CONFIG.tuckHeight + 2; lift += 0.5) {
+      if (!blocked(p.y - lift)) { p.y -= lift; break; }
+    }
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    for (const { o, key, v } of shapes) {
+      for (const h of points) {
+        const cx = p.x, cy = p.y - h;
+        const q = probe(v, cx, cy);
+        if (!q.inside && q.dist >= BODY_R) continue;
+        const sign = q.inside ? -1 : 1;
+        const len = q.dist || 1;
+        const nx = sign * (cx - q.x) / len, ny = sign * (cy - q.y) / len;
+        const push = q.inside ? q.dist + BODY_R : BODY_R - q.dist;
+        p.x += nx * push; p.y += ny * push;
+        // 足場の表面が動く速さ
+        const svx = o ? -omega * (q.y - o.y) : 0;
+        const svy = o ?  omega * (q.x - o.x) : 0;
+        const into = (p.vx - svx)*nx + (p.vy - svy)*ny;
+        if (into < 0) { p.vx -= into*nx; p.vy -= into*ny; }
+        if (h === points[0] && -ny >= minUp && into < 40) {
+          g.ground = { nx, ny, svx, svy, on: o ? o.type : key };
+        }
+      }
+    }
+  }
+  // 左右の見えない壁
+  if (p.x < BODY_R) { p.x = BODY_R; p.vx = Math.max(0, p.vx); }
+  if (p.x > 450 - BODY_R) { p.x = 450 - BODY_R; p.vx = Math.min(0, p.vx); }
+  const goal = g.mode.goal;
+  if (g.ground && g.ground.on === 'goal' && p.x >= goal.x + goal.w * CONFIG.goalLine) g.result = 'clear';
+  else if (p.y > CONFIG.waterY) g.result = 'fall';
+}
+/* ===== ゲームの中身（ここまで） ===== */
+
+/* ===== 画面と操作（将来1人称にするときは、主にここを作り替える） ===== */
+const $ = id => document.getElementById(id);
+const ctx = $('game').getContext('2d');
+let viewMode = 'side';   // 'side' = 横スクロール, 'first' = 一人称
+let modeKey = 'dx', screen = 'home', selected = 0, shownAt = 0;
+let game = newGame(modeKey), last = 0, accumulator = 0;
+const input = { run:false, back:false, up:false, jump:false };
+
+// screen は 'home'（ホーム）/ 'play'（プレイ中）/ 'result'（失敗・クリア）
+function choices() {
+  return [...document.querySelectorAll(screen === 'home' ? '#home .choice' : '#result-buttons .choice')].filter(b => !b.hidden);
+}
+function select(i) {
+  const list = choices();
+  selected = (i + list.length) % list.length;
+  list.forEach((b, n) => b.classList.toggle('selected', n === selected));
+  list[selected].scrollIntoView({ block: 'nearest' });
+}
+function show(name) {
+  screen = name; shownAt = performance.now();
+  for (const key of ['run','back','up','jump']) press(key, false);
+  input.jump = false;
+  $('home').classList.toggle('show', name === 'home');
+  $('overlay').classList.toggle('show', name === 'result');
+  $('settings').classList.remove('show');
+  if (document.activeElement) document.activeElement.blur();
+  if (name !== 'play') select(name === 'home' ? 2 + Object.keys(MODES).indexOf(modeKey) : 0);
+}
+function start(key) {
+  modeKey = key; game = newGame(key); accumulator = 0;
+  showSettings();
+  show('play');
+}
+function reset() { start(modeKey); }
+function polygon(v, fill, stroke) {
+  ctx.beginPath();
+  v.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+}
+// ===== 一人称視点の描画 =====
+// 目は体の一番上。向きは固定で、平行移動だけします。
+// 足場は横（奥行き z）に伸びた柱。目は柱の幅の内側にあるので、側面だけを描きます。
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.min(255, Math.round(c * k))).join(',') + ')';
+}
+function drawFirstPerson() {
+  const F = FIRST_PERSON, half = F.width / 2;
+  const a = F.pitchDeg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+  const ex = game.p.x, ey = game.p.y - F.eyeHeight * CONFIG.bodySize;
+  // 世界の点 → 目から見た点 [横, 画面の下向き, 奥行き]
+  const view = (x, y, z) => [z, -(x - ex) * sa + (y - ey) * ca, (x - ex) * ca + (y - ey) * sa];
+  const screenPoint = ([u, v, d]) => [225 + F.zoom * u / d, F.centerY + F.zoom * v / d];
+  // 目の後ろにはみ出る部分を切り落とす
+  function path(points) {
+    const near = 2, out = [];
+    points.forEach((q, i) => {
+      const r = points[(i + 1) % points.length];
+      if (q[2] >= near) out.push(q);
+      if ((q[2] >= near) !== (r[2] >= near)) {
+        const t = (near - q[2]) / (r[2] - q[2]);
+        out.push(q.map((c, k) => c + (r[k] - c) * t));
+      }
+    });
+    ctx.beginPath();
+    out.map(screenPoint).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    return out.length > 2;
+  }
+  function line(p1, p2, color, width) {
+    const near = 2;
+    if (p1[2] < near && p2[2] < near) return;
+    const cut = (q, r) => q[2] >= near ? q : q.map((c, k) => c + (r[k] - c) * (near - q[2]) / (r[2] - q[2]));
+    const s1 = screenPoint(cut(p1, p2)), s2 = screenPoint(cut(p2, p1));
+    ctx.beginPath(); ctx.moveTo(...s1); ctx.lineTo(...s2);
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.stroke();
+  }
+
+  // 空と水
+  ctx.setTransform(2,0,0,2,0,0);
+  const horizon = F.centerY - F.zoom * Math.tan(a);
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, DESIGN.skyTop); sky.addColorStop(1, DESIGN.skyBottom);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 450, horizon);
+  ctx.fillStyle = DESIGN.water; ctx.fillRect(0, horizon, 450, 800 - horizon);
+
+  // 目のほうを向いている面を集める
+  const solids = game.obstacles.map(o => ({ v: vertices(o), color: DESIGN.obstacle, edge: DESIGN.obstacleEdge }));
+  for (const key of ['start','goal']) {
+    const r = game.mode[key];
+    solids.push({ v: [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+CONFIG.platformH],[r.x,r.y+CONFIG.platformH]],
+      color: DESIGN.platform, edge: DESIGN.startTop, goal: key === 'goal' ? r : null });
+  }
+  const faces = [];
+  for (const { v, color, edge, goal } of solids) {
+    let area = 0;
+    v.forEach(([x, y], i) => { const [x2, y2] = v[(i+1) % v.length]; area += x*y2 - x2*y; });
+    v.forEach((p1, i) => {
+      const p2 = v[(i+1) % v.length];
+      const len = Math.hypot(p2[0]-p1[0], p2[1]-p1[1]);
+      const sign = area > 0 ? 1 : -1;
+      const nx = sign * (p2[1]-p1[1]) / len, ny = -sign * (p2[0]-p1[0]) / len;   // 面の外向き
+      if ((ex - p1[0]) * nx + (ey - p1[1]) * ny > 0.01) faces.push({ p1, p2, nx, ny, color, edge, goal });
+    });
+  }
+  // 奥の面から順に描く
+  const TAU = Math.PI * 2, wrap = t => ((t % TAU) + TAU) % TAU;
+  for (const f of faces) {
+    const t1 = Math.atan2(f.p1[1]-ey, f.p1[0]-ex), t2 = Math.atan2(f.p2[1]-ey, f.p2[0]-ex);
+    const d = wrap(t2 - t1);
+    f.from = d <= Math.PI ? t1 : t2; f.span = d <= Math.PI ? d : TAU - d;
+  }
+  const side = (f, q) => (q[0]-f.p1[0]) * f.nx + (q[1]-f.p1[1]) * f.ny;   // 正なら目の側
+  function isBehind(b, f) {   // b が f より奥にあるか
+    if (wrap(b.from - f.from) > f.span - 1e-4 && wrap(f.from - b.from) > b.span - 1e-4) return false;
+    if (side(f, b.p1) < 0.01 && side(f, b.p2) < 0.01) return true;
+    if (side(f, b.p1) > -0.01 && side(f, b.p2) > -0.01) return false;
+    return side(b, f.p1) > -0.01 && side(b, f.p2) > -0.01;
+  }
+  // 足元の真下にある面（影を描いて、着地点が分かるようにする）
+  let shadow = null;
+  for (const f of faces) {
+    const dx = f.p2[0] - f.p1[0];
+    if (f.ny >= 0 || Math.abs(dx) < 0.01) continue;
+    const t = (ex - f.p1[0]) / dx;
+    if (t < 0 || t > 1) continue;
+    const y = f.p1[1] + (f.p2[1] - f.p1[1]) * t;
+    if (y > game.p.y - 6 && (!shadow || y < shadow.y)) shadow = { f, y, slope: (f.p2[1]-f.p1[1]) / dx };
+  }
+  function paint(f) {
+    if (f.done) return;
+    f.done = true;
+    for (const b of faces) if (b !== f && isBehind(b, f)) paint(b);
+    const q = [view(...f.p1, -half), view(...f.p2, -half), view(...f.p2, half), view(...f.p1, half)];
+    if (path(q)) {
+      // 上を向く面は明るく、こちらを向く面は暗くして、角を分かりやすくする
+      ctx.fillStyle = shade(f.color, Math.max(0.45, 0.72 - 0.34 * f.ny + 0.08 * f.nx)); ctx.fill();
+    }
+    if (f.goal && f.ny < -0.9) {   // クリアになる範囲
+      const x1 = f.goal.x + f.goal.w * CONFIG.goalLine, x2 = f.goal.x + f.goal.w, y = f.goal.y;
+      if (path([view(x1,y,-half), view(x2,y,-half), view(x2,y,half), view(x1,y,half)])) { ctx.fillStyle = DESIGN.goalTop; ctx.fill(); }
+    }
+    for (const z of [-half / 3, half / 3])   // 奥行きが分かる線
+      line(view(...f.p1, z), view(...f.p2, z), 'rgba(0,0,0,0.18)', 1);
+    q.forEach((p1, i) => line(p1, q[(i+1) % 4], f.edge, 4));
+    if (shadow && shadow.f === f && !game.ground) {   // 影は空中だけ
+      const ring = [];
+      for (let i = 0; i < 16; i++) {
+        const t = i / 16 * TAU, x = ex + Math.cos(t) * BODY_R;
+        ring.push(view(x, shadow.y + (x - ex) * shadow.slope, Math.sin(t) * BODY_R));
+      }
+      if (path(ring)) { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill(); }
+    }
+  }
+  faces.forEach(paint);
+
+  // 靴：足が今ある場所（接地中は足場の傾きに合わせる）
+  const g = game.ground;
+  const slope = g ? -g.nx / g.ny : 0;
+  const lift = game.tuck ? CONFIG.tuckHeight : 0;
+  const moving = input.run || input.back;
+  const outline = [[-6,-4],[-4,-5],[2,-5],[6,-3],[7,0],[6,3],[2,5],[-4,5],[-6,4]];
+  for (const foot of [-1, 1]) {
+    const step = g && moving ? Math.sin(game.time * 16) * 4 * foot : 0;
+    const at = (dx, dz) => view(ex + dx + step, game.p.y - lift + (dx + step) * slope - 1, foot * 9 + dz);
+    if (path(outline.map(([dx, dz]) => at(dx, dz)))) {
+      ctx.fillStyle = DESIGN.shoe; ctx.fill();
+      ctx.strokeStyle = DESIGN.shoeLine; ctx.lineWidth = 2; ctx.stroke();
+      line(at(2.5, -4), at(2.5, 4), DESIGN.shoeLine, 2);   // つま先側の線
+    }
+  }
+}
+function draw() {
+  $('time').textContent = game.time.toFixed(1) + ' 秒';
+  if (viewMode === 'first') return drawFirstPerson();
+  ctx.setTransform(2,0,0,2,0,-2 * CONFIG.viewUp);
+  const bg = ctx.createLinearGradient(0,0,0,800);
+  bg.addColorStop(0,DESIGN.skyTop); bg.addColorStop(1,DESIGN.skyBottom);
+  ctx.fillStyle = bg; ctx.fillRect(0,0,450,800 + CONFIG.viewUp);
+  ctx.fillStyle = DESIGN.water; ctx.fillRect(0,CONFIG.waterY,450,800 + CONFIG.viewUp - CONFIG.waterY);
+  ctx.fillStyle = DESIGN.waterLine; ctx.fillRect(0,CONFIG.waterY,450,3);
+
+  for (const [key,label] of [['start','START'],['goal','GOAL']]) {
+    const r = game.mode[key];
+    ctx.fillStyle = DESIGN.platform; ctx.fillRect(r.x,r.y,r.w,CONFIG.platformH);
+    ctx.fillStyle = DESIGN.startTop; ctx.fillRect(r.x,r.y,r.w,4);
+    if (key === 'goal') {   // クリアになる範囲
+      ctx.fillStyle = DESIGN.goalTop;
+      ctx.fillRect(r.x + r.w * CONFIG.goalLine, r.y, r.w * (1 - CONFIG.goalLine), CONFIG.platformH);
+    }
+    ctx.fillStyle = DESIGN.label; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(label, r.x + r.w/2, r.y + 32);
+  }
+  for (const o of game.obstacles) {
+    polygon(vertices(o), DESIGN.obstacle, DESIGN.obstacleEdge);
+    ctx.beginPath(); ctx.arc(o.x,o.y,8,0,Math.PI*2); ctx.fillStyle = DESIGN.axle; ctx.fill();
+  }
+  // 選手（足元が p.x, p.y）
+  const { x, y } = game.p;
+  const swing = (input.run || input.back) ? Math.sin(game.time*16)*4 : 0;
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(CONFIG.bodySize, CONFIG.bodySize); ctx.translate(-x, -y);
+  ctx.lineCap = 'round'; ctx.strokeStyle = DESIGN.body;
+  ctx.fillStyle = DESIGN.face; ctx.beginPath(); ctx.arc(x,y-28,6,0,Math.PI*2); ctx.fill();
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x,y-21); ctx.lineTo(x,y-12); ctx.stroke();
+  ctx.lineWidth = 3; ctx.beginPath();
+  ctx.moveTo(x-8-swing,y-13); ctx.lineTo(x,y-19); ctx.lineTo(x+8+swing,y-13);
+  if (game.tuck) { ctx.moveTo(x,y-12); ctx.lineTo(x+9,y-15); ctx.lineTo(x+13,y-11); ctx.moveTo(x,y-12); ctx.lineTo(x-7,y-10); ctx.lineTo(x-13,y-15); }
+  else { ctx.moveTo(x-6+swing,y-1); ctx.lineTo(x,y-12); ctx.lineTo(x+6-swing,y-1); }
+  ctx.stroke();
+  ctx.restore();
+}
+function frame(t) {
+  accumulator += Math.min((t - (last || t)) / 1000, 0.1); last = t;
+  const dt = 1/240;
+  if (screen !== 'play') accumulator = 0;
+  while (screen === 'play' && accumulator >= dt) {
+    const before = game.result;
+    step(game, input, dt);
+    input.jump = false;
+    accumulator -= dt;
+    if (!before && game.result) {
+      const ok = game.result === 'clear';
+      $('overlay-title').textContent = ok ? 'クリア！' : '落水！';
+      $('overlay-text').textContent = ok ? 'タイム ' + game.time.toFixed(1) + ' 秒' : 'ジャンプのタイミングを変えて再挑戦しよう。';
+      for (const b of document.querySelectorAll('.share')) b.hidden = !ok;
+      $('share').textContent = '共有する';
+      show('result');
+    }
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+function press(key, on) {
+  if (key === 'jump') { if (on) input.jump = true; }
+  else input[key] = on;
+  $(key).classList.toggle('active', on);
+}
+for (const key of ['run','back','up','jump']) {
+  const b = $(key);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(key,true); });
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(ev, () => press(key,false));
+}
+const KEYS = { ArrowRight:'run', KeyD:'run', ArrowLeft:'back', KeyA:'back', Space:'jump', ArrowUp:'up', KeyW:'up' };
+addEventListener('keydown', e => {
+  if (screen !== 'play') {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') select(selected - 1);
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') select(selected + 1);
+    // 直前のジャンプ連打で決定しないように、少し待つ
+    else if (['Space','Enter'].includes(e.code) && performance.now() - shownAt > 400) choices()[selected].click();
+    return;
+  }
+  if (e.code === 'Escape') return show('home');
+  if (e.code === 'KeyR') return reset();
+  if (KEYS[e.code]) { e.preventDefault(); if (!e.repeat) press(KEYS[e.code], true); }
+});
+addEventListener('keyup', e => { if (KEYS[e.code]) press(KEYS[e.code], false); });
+addEventListener('blur', () => { press('run',false); press('back',false); press('up',false); });
+addEventListener('contextmenu', e => e.preventDefault());
+
+const DEFAULTS = { direction: CONFIG.direction,
+  speed: Object.fromEntries(Object.entries(MODES).map(([key, m]) => [key, m.speedDeg])) };
+function showSettings() {
+  $('speed').value = MODES[modeKey].speedDeg;
+  $('speed-value').textContent = MODES[modeKey].speedDeg + '°/秒';
+  $('direction').textContent = '回転: ' + (CONFIG.direction < 0 ? '反時計回り（向かってくる）' : '時計回り');
+}
+$('gear').onclick = () => $('settings').classList.toggle('show');
+$('speed').oninput = () => { MODES[modeKey].speedDeg = Number($('speed').value); showSettings(); };
+$('direction').onclick = () => { CONFIG.direction *= -1; showSettings(); };
+$('defaults').onclick = () => { CONFIG.direction = DEFAULTS.direction; MODES[modeKey].speedDeg = DEFAULTS.speed[modeKey]; showSettings(); };
+function setView(v) {
+  viewMode = v;
+  $('game-wrap').classList.toggle('first-person', v === 'first');
+  for (const b of document.querySelectorAll('#view-list .choice')) b.classList.toggle('on', b.dataset.view === v);
+}
+for (const b of document.querySelectorAll('#view-list .choice')) b.onclick = () => { setView(b.dataset.view); b.blur(); };
+setView(viewMode);
+$('restart').onclick = reset;
+function shareText() {
+  const view = viewMode === 'first' ? '一人称視点' : '横スクロール視点';
+  return MODES[modeKey].name + 'を' + view + 'で' + game.time.toFixed(1) + '秒でクリア！';
+}
+$('share').onclick = async () => {
+  const text = shareText(), url = CONFIG.shareUrl;
+  const all = url ? text + '\n' + url : text;
+  try {
+    // スマホは共有メニュー、使えない場合は文章をコピー
+    if (navigator.share) await navigator.share(url ? { text, url } : { text });
+    else { await navigator.clipboard.writeText(all); $('share').textContent = 'コピーしました'; }
+  } catch (e) {
+    if (e.name !== 'AbortError') prompt('この文章をコピーしてください', all);
+  }
+};
+$('share-x').onclick = () => {
+  const query = new URLSearchParams({ text: shareText() });
+  if (CONFIG.shareUrl) query.set('url', CONFIG.shareUrl);
+  window.open('https://twitter.com/intent/tweet?' + query, '_blank', 'noopener');
+};
+$('hud-home').onclick = () => show('home');
+$('to-home').onclick = () => show('home');
+$('settings-home').onclick = () => show('home');
+for (const [key, mode] of Object.entries(MODES)) {
+  const b = document.createElement('button');
+  b.className = 'choice';
+  b.innerHTML = mode.name + '<small>' + mode.note + '</small>';
+  b.onclick = () => start(key);
+  $('mode-list').appendChild(b);
+}
+document.documentElement.style.setProperty('--button', DESIGN.button);
+document.documentElement.style.setProperty('--jump', DESIGN.jumpButton);
+document.documentElement.style.setProperty('--up', DESIGN.upButton);
+show('home');
+showSettings();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
