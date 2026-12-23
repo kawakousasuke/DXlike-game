@@ -116,12 +116,12 @@
 // ★調整するときは、この CONFIG の数字を変えてください（座標は右ほどx、下ほどyが大きい）
 const CONFIG = {
   // --- 共有 ---
-  shareUrl: 'https://kawakou46849.github.io/DXlike-game/',        // 公開したら、ゲームのURLをここに入れる（例 'https://ユーザー名.github.io/dx-game/'）
+  shareUrl: 'https://kawakousasuke.github.io/DXlike-game/',        // 公開したら、ゲームのURLをここに入れる（例 'https://ユーザー名.github.io/dx-game/'）
 
   // --- ゴールとスタート ---
   goalLine: 0.5,       // ゴール台のこの割合より奥に立つとクリア（0.5 = 後ろ半分）
   randomStart: true,   // 足場の最初の角度をランダムにする（足場どうしの角度の差は保つ）
-  landingSlide: 0.7,   // 落下の勢いが斜面の滑りに変わる割合（0: 変わらない 1: 前の版と同じ）
+  landingSlide: 0.8,   // 落下の勢いが斜面の滑りに変わる割合（0: 変わらない 1: 前の版と同じ）
   landingKeep: 1,      // 着地のときに残る勢い（1: そのまま 0: ぴたっと止まる）
 
   // --- 回転 ---
@@ -129,12 +129,12 @@ const CONFIG = {
 
   // --- 走る・ジャンプ ---
   runSpeed: 80,        // 走る速さ
-  jumpSpeed: 230,      // ジャンプの縦の強さ（大きいほど高く跳ぶ）
-  jumpSpeedX: 110,     // ジャンプの横の速さ（大きいほど遠くへ跳ぶ）
+  jumpSpeed: 210,      // ジャンプの縦の強さ（大きいほど高く跳ぶ）
+  jumpSpeedX: 120,     // ジャンプの横の速さ（大きいほど遠くへ跳ぶ）
   slopeLoss: 0.65,      // 斜面からのジャンプで横の速さが弱まる度合い（0で弱まらない）
   airAccel: 270,       // 空中でRUN・BACKを押したときの加速の強さ
-  tuckHeight: 18,      // ▲で足を上げる量（画面上の長さ）
-  groundAccel: 450,    // 地上で走り出すときの加速の強さ
+  tuckHeight: 20,      // ▲で足を上げる量（画面上の長さ）
+  groundAccel: 400,    // 地上で走り出すときの加速の強さ
   groundDecel: 600,    // 地上でボタンを離したときの減速の強さ
   gravity: 900,        // 重力
   maxSlopeDeg: 60,     // 走って登れる傾斜の上限
