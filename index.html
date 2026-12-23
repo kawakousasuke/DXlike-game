@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101923">
-<title>SASUKE風チャレンジ</title>
+<title>DX風ゲーム</title>
 <meta name="claude:search" content="回転するひし形と十字の足場を渡る、横視点のアスレチックゲーム。戻る・走る・ジャンプ・足上げの4ボタンで遊ぶ。">
 <style>
   :root { color-scheme: dark; }
@@ -77,7 +77,7 @@
     </div>
   </div>
   <div id="home">
-    <h1>SASUKE風チャレンジ</h1>
+    <h1>DX風ゲーム</h1>
     <p>※非公式のファンゲームです。</p>
     <p>1. 視点を選ぶ</p>
     <div id="view-list">
@@ -117,7 +117,7 @@
 const CONFIG = {
   // --- 共有 ---
   shareUrl: 'https://kawakousasuke.github.io/DXlike-game/',        // 公開したら、ゲームのURLをここに入れる（例 'https://ユーザー名.github.io/dx-game/'）
-
+  hashtags: ['DX風ゲーム'],  // 共有の文章に付けるタグ（#は書かない）
   // --- ゴールとスタート ---
   goalLine: 0.5,       // ゴール台のこの割合より奥に立つとクリア（0.5 = 後ろ半分）
   randomStart: true,   // 足場の最初の角度をランダムにする（足場どうしの角度の差は保つ）
@@ -657,7 +657,8 @@ setView(viewMode);
 $('restart').onclick = reset;
 function shareText() {
   const view = viewMode === 'first' ? '一人称視点' : '横スクロール視点';
-  return MODES[modeKey].name + 'を' + view + 'で' + game.time.toFixed(1) + '秒でクリア！';
+  const tags = CONFIG.hashtags.map(t => '#' + t).join(' ');
+  return MODES[modeKey].name + 'を' + view + 'で' + game.time.toFixed(1) + '秒でクリア！' + (tags ? '\n' + tags : '');
 }
 $('share').onclick = async () => {
   const text = shareText(), url = CONFIG.shareUrl;
