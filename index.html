@@ -166,30 +166,30 @@ const MODES = {
     name: 'デュアルダイヤ', note: 'ひし形 × 2',
     speedDeg: 30,     // 回転速度（度/秒）
     start: { x: 0,   y: 430, w: 70 },
-    goal:  { x: 392, y: 450, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
       { type: 'd', x: 145, y: 485, angle: 180 },   // 1つ目
-      { type: 'd', x: 315, y: 485, angle: 90 }     // 2つ目
+      { type: 'd', x: 320, y: 485, angle: 90 }     // 2つ目
     ]
   },
   dx: {
     name: 'D&X', note: 'ひし形 ＋ 十字',
     speedDeg: 22.5,   // 回転速度（度/秒）
     start: { x: 0,   y: 430, w: 70 },
-    goal:  { x: 392, y: 450, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
       { type: 'd', x: 150, y: 485, angle: 195 },
-      { type: 'x', x: 311, y: 485, angle: 45 }
+      { type: 'x', x: 315, y: 485, angle: 45 }
     ]
   },
   xx: {
     name: 'ツインX', note: '十字 × 2',
     speedDeg: 24,
     start: { x: 0,   y: 430, w: 70 },
-    goal:  { x: 392, y: 450, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
       { type: 'x', x: 145, y: 485, angle: 0 },   // 1つ目
-      { type: 'x', x: 315, y: 485, angle: 0 }     // 2つ目
+      { type: 'x', x: 320, y: 485, angle: 0 }     // 2つ目
     ]
   }
 };
