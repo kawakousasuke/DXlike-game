@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101923">
-<title>SASUKE風チャレンジ 試作0.2</title>
-<meta name="claude:search" content="回転するひし形と十字の足場を渡る、横視点のアスレチックゲーム試作。戻る・走る・ジャンプの3ボタンで遊ぶ。">
+<title>SASUKE風チャレンジ</title>
+<meta name="claude:search" content="回転するひし形と十字の足場を渡る、横視点のアスレチックゲーム。戻る・走る・ジャンプ・足上げの4ボタンで遊ぶ。">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing:border-box; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
@@ -121,18 +121,18 @@ const CONFIG = {
   // --- ゴールとスタート ---
   goalLine: 0.5,       // ゴール台のこの割合より奥に立つとクリア（0.5 = 後ろ半分）
   randomStart: true,   // 足場の最初の角度をランダムにする（足場どうしの角度の差は保つ）
-  landingSlide: 0.8,   // 落下の勢いが斜面の滑りに変わる割合（0: 変わらない 1: 前の版と同じ）
+  landingSlide: 0.7,   // 落下の勢いが斜面の滑りに変わる割合（0: 変わらない 1: 前の版と同じ）
   landingKeep: 1,      // 着地のときに残る勢い（1: そのまま 0: ぴたっと止まる）
 
   // --- 回転 ---
   direction: -1,       // -1: 反時計回り（上面がスタート側へ向かってくる） 1: 時計回り
 
   // --- 走る・ジャンプ ---
-  runSpeed: 80,        // 走る速さ
+  runSpeed: 90,        // 走る速さ
   jumpSpeed: 210,      // ジャンプの縦の強さ（大きいほど高く跳ぶ）
-  jumpSpeedX: 120,     // ジャンプの横の速さ（大きいほど遠くへ跳ぶ）
+  jumpSpeedX: 130,     // ジャンプの横の速さ（大きいほど遠くへ跳ぶ）
   slopeLoss: 0.65,      // 斜面からのジャンプで横の速さが弱まる度合い（0で弱まらない）
-  airAccel: 270,       // 空中でRUN・BACKを押したときの加速の強さ
+  airAccel: 250,       // 空中でRUN・BACKを押したときの加速の強さ
   tuckHeight: 20,      // ▲で足を上げる量（画面上の長さ）
   groundAccel: 400,    // 地上で走り出すときの加速の強さ
   groundDecel: 600,    // 地上でボタンを離したときの減速の強さ
