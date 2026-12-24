@@ -166,10 +166,10 @@ const MODES = {
   twin: {
     name: 'デュアルダイヤ', note: 'ひし形 × 2',
     speedDeg: 30,     // 回転速度（度/秒）
-    start: { x: 0,   y: 430, w: 60 },
+    start: { x: 0,   y: 430, w: 55 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
-      { type: 'd', x: 145, y: 485, angle: 180 },   // 1つ目
+      { type: 'd', x: 135, y: 485, angle: 180 },   // 1つ目
       { type: 'd', x: 320, y: 485, angle: 90 }     // 2つ目
     ]
   },
@@ -200,16 +200,16 @@ const MODES = {
     goal:  { x: 415, y: 450, w: 40 },
     obstacles: [
       { type: 'o', x: 145, y: 485, angle: 0 },   // 1つ目
-      { type: 'o', x: 314, y: 485, angle: 0 }    // 2つ目
+      { type: 'o', x: 315, y: 485, angle: 0 }    // 2つ目
     ]
   },
   do: {
     name: 'ダイヤサークル', note: '円 ＋ ひし形',
     speedDeg: 30,
-    start: { x: 0,   y: 430, w: 50 },
+    start: { x: 0,   y: 430, w: 45 },
     goal:  { x: 412, y: 450, w: 40 },
     obstacles: [
-      { type: 'd', x: 135, y: 485, angle: 0 },   // 1つ目
+      { type: 'd', x: 130, y: 485, angle: 0 },   // 1つ目
       { type: 'o', x: 315, y: 485, angle: 0 }    // 2つ目
     ]
   },
