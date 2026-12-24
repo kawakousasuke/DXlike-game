@@ -18,7 +18,8 @@
 
   window.start = key => {                 // ステージ開始・リトライ
     originalStart(key);
-    ticket = call({ a: 'start', mode: key, player });
+    // 公開ページで遊んだときだけ記録する（手元のテストは数えない）
+    ticket = location.hostname === 'kawakousasuke.github.io' ? call({ a: 'start', mode: key, player }) : null;
   };
   window.show = name => {                 // 画面の切り替え
     originalShow(name);
