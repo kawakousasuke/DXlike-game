@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101923">
 <title>DX風ゲーム</title>
-<meta name="claude:search" content="回転するひし形と十字の足場を渡る、横視点のアスレチックゲーム。戻る・走る・ジャンプ・足上げの4ボタンで遊ぶ。">
+<meta name="claude:search" content="回転する足場を渡る、横視点のアスレチックゲーム試作。戻る・走る・ジャンプ・足上げの4ボタンで遊ぶ。">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing:border-box; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
@@ -29,12 +29,12 @@
   .control.active { transform:translateY(4px); box-shadow:0 1px 0 #0b1724; filter:brightness(1.4); }
   #overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:#07111daa; padding:24px; text-align:center; }
   #overlay.show { display:flex; }
-  #overlay-card { max-width:280px; background:#1c2d40; border:1px solid #ffffff33; border-radius:18px; padding:22px; }
-  #home { position:absolute; inset:0; z-index:2; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px; background:linear-gradient(#1c3449,#0d1926); text-align:center; }
+  #overlay-card { width:100%; max-width:360px; background:#1c2d40; border:1px solid #ffffff33; border-radius:18px; padding:22px; }
+  #home { position:absolute; inset:0; z-index:2; display:none; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:12px; background:linear-gradient(#1c3449,#0d1926); text-align:center; }
   #home.show { display:flex; }
   #home h1 { margin:0; font-size:24px; }
   #home p { margin:0; font-size:12px; color:#b7c8d5; }
-  #mode-list { display:flex; flex-direction:column; gap:12px; width:80%; margin:2px 0; max-height:45%; gap:8px; overflow-y:auto; padding:4px; touch-action:pan-y; }
+  #mode-list { display:grid; grid-template-rows:repeat(3,auto); grid-auto-flow:column; grid-auto-columns:1fr; width:92%; margin:2px 0; flex-shrink:0; gap:8px; overflow-y:auto; padding:4px; touch-action:pan-y; }
   #view-list { display:flex; gap:10px; width:80%; }
   #view-list .choice { flex:1; padding:12px 2px; opacity:.6; font-size:13px; white-space:nowrap; }
   #game-wrap.first-person .control { opacity:.75; }
@@ -45,10 +45,10 @@
   #help th { text-align:left; white-space:nowrap; padding-right:8px; }
   #mode-list .choice { padding:7px 12px; }
   #result-buttons { display:flex; flex-direction:column; gap:10px; }
+  #result-buttons .choice { width:100%; padding:15px 12px; font-size:16px; }
   .choice { background:#263c52; border:3px solid transparent; border-radius:12px; padding:12px 22px; font-size:15px; font-weight:700; }
   .choice small { display:block; font-weight:400; color:#b7c8d5; }
   .choice.selected { border-color:#ffd45c; background:#2876a8; }
-#gear { display:none; }
 </style>
 </head>
 <body>
@@ -78,13 +78,13 @@
   </div>
   <div id="home">
     <h1>DX風ゲーム</h1>
-    <p>※非公式のファンゲームです。</p>
+    <p>非公式のファンゲーム</p>
     <p>1. 視点を選ぶ</p>
     <div id="view-list">
       <button class="choice" data-view="side">横スクロール</button>
       <button class="choice" data-view="first">一人称</button>
     </div>
-    <p>2. エリアを選ぶ</p>
+    <p>2. ステージを選ぶ</p>
     <div id="mode-list"></div>
     <div id="help">
       <b>あそび方</b>：足場から落ちずに、ゴール台の奥まで進めばクリア
@@ -152,7 +152,8 @@ const CONFIG = {
   // --- 足場の形（全モード共通） ---
   shapes: {
     d: { side: 90, sharpDeg: 70 },   // ひし形（side: 一辺, sharpDeg: とがった角）
-    x: { arm: 72, half: 20 }         // 十字（arm: 長さ, half: 太さの半分）
+    x: { arm: 72, half: 20 },        // 十字（arm: 長さ, half: 太さの半分）
+    o: { r: 68, sides: 45 }          // 円柱
   },
 
   // --- 選手の大きさ ---
@@ -165,7 +166,7 @@ const MODES = {
   twin: {
     name: 'デュアルダイヤ', note: 'ひし形 × 2',
     speedDeg: 30,     // 回転速度（度/秒）
-    start: { x: 0,   y: 430, w: 70 },
+    start: { x: 0,   y: 430, w: 60 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
       { type: 'd', x: 145, y: 485, angle: 180 },   // 1つ目
@@ -175,7 +176,7 @@ const MODES = {
   dx: {
     name: 'D&X', note: 'ひし形 ＋ 十字',
     speedDeg: 22.5,   // 回転速度（度/秒）
-    start: { x: 0,   y: 430, w: 70 },
+    start: { x: 0,   y: 430, w: 60 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
       { type: 'd', x: 150, y: 485, angle: 195 },
@@ -185,11 +186,41 @@ const MODES = {
   xx: {
     name: 'ツインX', note: '十字 × 2',
     speedDeg: 24,
-    start: { x: 0,   y: 430, w: 70 },
+    start: { x: 0,   y: 430, w: 60 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
       { type: 'x', x: 145, y: 485, angle: 0 },   // 1つ目
       { type: 'x', x: 320, y: 485, angle: 0 }     // 2つ目
+    ]
+  },
+  oo: {
+    name: 'ダブルサークル', note: '円 × 2',
+    speedDeg: 30,
+    start: { x: 0,   y: 430, w: 50 },
+    goal:  { x: 415, y: 450, w: 40 },
+    obstacles: [
+      { type: 'o', x: 145, y: 485, angle: 0 },   // 1つ目
+      { type: 'o', x: 314, y: 485, angle: 0 }    // 2つ目
+    ]
+  },
+  do: {
+    name: 'ダイヤサークル', note: '円 ＋ ひし形',
+    speedDeg: 30,
+    start: { x: 0,   y: 430, w: 50 },
+    goal:  { x: 412, y: 450, w: 40 },
+    obstacles: [
+      { type: 'd', x: 135, y: 485, angle: 0 },   // 1つ目
+      { type: 'o', x: 315, y: 485, angle: 0 }    // 2つ目
+    ]
+  },
+  ox: {
+    name: 'O&X', note: '円 ＋ 十字',
+    speedDeg: 24,
+    start: { x: 0,   y: 430, w: 55 },
+    goal:  { x: 400, y: 450, w: 55 },
+    obstacles: [
+      { type: 'o', x: 150, y: 485, angle: 0 },   // 1つ目
+      { type: 'x', x: 315, y: 485, angle: 0 }    // 2つ目
     ]
   }
 };
@@ -219,7 +250,7 @@ const DESIGN = {
 // ★一人称視点の見え方（難しさには影響しません）
 const FIRST_PERSON = {
   width: 120,      // 足場の横幅（Dの一辺は90）
-  eyeHeight: 34,   // 目の高さ（体の一番上。bodySizeをかけて使う）
+  eyeHeight: 36,   // 目の高さ（体の一番上。bodySizeをかけて使う）
   pitchDeg: 22,    // 下を向く角度（大きいほど足元が見える）
   zoom: 230,       // 小さいほど視野が広い
   centerY: 300     // 視線の中心の画面上の位置（小さいほど上）
@@ -233,6 +264,13 @@ function localShape(type) {
     const s = CONFIG.shapes.d.side, a = CONFIG.shapes.d.sharpDeg / 2 * Math.PI / 180;
     const h = s * Math.cos(a), w = s * Math.sin(a);
     return [[0,-h],[w,0],[0,h],[-w,0]];
+  }
+  if (type === 'o') {
+    const { r, sides } = CONFIG.shapes.o;
+    return Array.from({ length: sides }, (_, i) => {
+      const t = i / sides * Math.PI * 2;
+      return [r * Math.cos(t), r * Math.sin(t)];
+    });
   }
   const a = CONFIG.shapes.x.arm, b = CONFIG.shapes.x.half;
   return [[-b,-a],[b,-a],[b,-b],[a,-b],[a,b],[b,b],[b,a],[-b,a],[-b,b],[-a,b],[-a,-b],[-b,-b]];
@@ -461,14 +499,14 @@ function drawFirstPerson() {
   ctx.fillStyle = DESIGN.water; ctx.fillRect(0, horizon, 450, 800 - horizon);
 
   // 目のほうを向いている面を集める
-  const solids = game.obstacles.map(o => ({ v: vertices(o), color: DESIGN.obstacle, edge: DESIGN.obstacleEdge }));
+  const solids = game.obstacles.map(o => ({ round: o.type === 'o', v: vertices(o), color: DESIGN.obstacle, edge: DESIGN.obstacleEdge }));
   for (const key of ['start','goal']) {
     const r = game.mode[key];
     solids.push({ v: [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+CONFIG.platformH],[r.x,r.y+CONFIG.platformH]],
       color: DESIGN.platform, edge: DESIGN.startTop, goal: key === 'goal' ? r : null });
   }
   const faces = [];
-  for (const { v, color, edge, goal } of solids) {
+  for (const { v, color, edge, goal, round } of solids) {
     let area = 0;
     v.forEach(([x, y], i) => { const [x2, y2] = v[(i+1) % v.length]; area += x*y2 - x2*y; });
     v.forEach((p1, i) => {
@@ -476,7 +514,7 @@ function drawFirstPerson() {
       const len = Math.hypot(p2[0]-p1[0], p2[1]-p1[1]);
       const sign = area > 0 ? 1 : -1;
       const nx = sign * (p2[1]-p1[1]) / len, ny = -sign * (p2[0]-p1[0]) / len;   // 面の外向き
-      if ((ex - p1[0]) * nx + (ey - p1[1]) * ny > 0.01) faces.push({ p1, p2, nx, ny, color, edge, goal });
+      if ((ex - p1[0]) * nx + (ey - p1[1]) * ny > 0.01) faces.push({ p1, p2, nx, ny, color, edge, goal, round });
     });
   }
   // 奥の面から順に描く
@@ -518,7 +556,10 @@ function drawFirstPerson() {
     }
     for (const z of [-half / 3, half / 3])   // 奥行きが分かる線
       line(view(...f.p1, z), view(...f.p2, z), 'rgba(0,0,0,0.18)', 1);
-    q.forEach((p1, i) => line(p1, q[(i+1) % 4], f.edge, 4));
+    // q の辺：0と2は左右の端、1と3は面の境目
+    q.forEach((p1, i) => {
+      if (!f.round || i % 2 === 0) line(p1, q[(i+1) % 4], f.edge, 4);
+    });
     if (shadow && shadow.f === f && !game.ground) {   // 影は空中だけ
       const ring = [];
       for (let i = 0; i < 16; i++) {
@@ -693,5 +734,6 @@ show('home');
 showSettings();
 requestAnimationFrame(frame);
 </script>
+<script src="stats.js"></script>
 </body>
 </html>
