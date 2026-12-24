@@ -25,7 +25,8 @@
     if (name === 'result' && ticket) {
       const current = ticket, result = game.result;   // 'clear' か 'fall'
       ticket = null;
-      current.then(t => t && t.ticket && call({ a: 'finish', ticket: t.ticket, result }));
+      current.then(t => t && t.ticket && call({ a: 'finish', ticket: t.ticket, result })
+        .then(() => { loadedAt = 0; load(); }));   // 記録が終わったら、すぐ読み直す
     }
     if (name === 'home') { ticket = null; load(); }
   };
