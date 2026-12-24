@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101923">
 <title>DX風ゲーム</title>
-<meta name="claude:search" content="回転する足場を渡る、横視点のアスレチックゲーム試作。戻る・走る・ジャンプ・足上げの4ボタンで遊ぶ。">
+<meta name="claude:search" content="回転する足場を渡る、横視点のSASUKE風ゲーム。戻る・走る・ジャンプ・足上げの4ボタンで遊ぶ。">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing:border-box; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
@@ -78,7 +78,7 @@
   </div>
   <div id="home">
     <h1>DX風ゲーム</h1>
-    <p>非公式のファンゲーム</p>
+    <p>※非公式のファンゲームです</p>
     <p>1. 視点を選ぶ</p>
     <div id="view-list">
       <button class="choice" data-view="side">横スクロール</button>
@@ -129,7 +129,7 @@ const CONFIG = {
 
   // --- 走る・ジャンプ ---
   runSpeed: 85,        // 走る速さ
-  jumpSpeed: 210,      // ジャンプの縦の強さ（大きいほど高く跳ぶ）
+  jumpSpeed: 215,      // ジャンプの縦の強さ（大きいほど高く跳ぶ）
   jumpSpeedX: 120,     // ジャンプの横の速さ（大きいほど遠くへ跳ぶ）
   slopeLoss: 0.65,      // 斜面からのジャンプで横の速さが弱まる度合い（0で弱まらない）
   airAccel: 250,       // 空中でRUN・BACKを押したときの加速の強さ
