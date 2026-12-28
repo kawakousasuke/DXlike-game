@@ -9,6 +9,7 @@
 <style>
   :root { color-scheme: dark; }
   * { box-sizing:border-box; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  #gear { display:none; }
   html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#101923; color:#fff; font-family:system-ui,-apple-system,sans-serif; touch-action:none; }
   body { display:flex; align-items:center; justify-content:center; }
   #game-wrap { position:relative; width:min(100vw,56.25vh); height:min(100vh,177.78vw); width:min(100vw,56.25dvh); height:min(100dvh,177.78vw); overflow:hidden; }
@@ -17,7 +18,6 @@
   #hud { position:absolute; top:max(10px,env(safe-area-inset-top)); left:12px; right:12px; display:flex; justify-content:space-between; align-items:flex-start; font-size:12px; }
   .card, #gear, #hud-home { background:#07111dcc; border:1px solid #ffffff33; border-radius:10px; padding:7px 10px; font-size:12px; }
   #hud-left { display:flex; gap:8px; align-items:center; }
-  #gear { display:none; }
   #settings { display:none; position:absolute; top:60px; right:12px; width:210px; padding:10px; border-radius:12px; background:#07111df2; border:1px solid #ffffff30; font-size:12px; }
   #settings.show { display:block; }
   #settings input { width:100%; }
@@ -30,12 +30,15 @@
   .control.active { transform:translateY(4px); box-shadow:0 1px 0 #0b1724; filter:brightness(1.4); }
   #overlay { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:#07111daa; padding:24px; text-align:center; }
   #overlay.show { display:flex; }
+  #overlay-text { white-space:pre-line; }
+  #mode-list .best { font-size:10px; line-height:1.2; }
+  #random { width:92%; padding:8px; background:#6a3fa0; }
   #overlay-card { width:100%; max-width:360px; background:#1c2d40; border:1px solid #ffffff33; border-radius:18px; padding:22px; }
   #home { position:absolute; inset:0; z-index:2; display:none; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:12px; background:linear-gradient(#1c3449,#0d1926); text-align:center; }
   #home.show { display:flex; }
   #home h1 { margin:0; font-size:24px; }
   #home p { margin:0; font-size:12px; color:#b7c8d5; }
-  #mode-list { display:grid; grid-template-rows:repeat(3,auto); grid-auto-flow:column; grid-auto-columns:1fr; width:92%; margin:2px 0; flex-shrink:0; gap:8px; overflow-y:auto; padding:4px; touch-action:pan-y; }
+  #mode-list { display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:minmax(48px,auto); width:92%; margin:2px 0; flex-shrink:0; gap:8px; overflow-y:auto; padding:4px; touch-action:pan-y; }
   #view-list { display:flex; gap:10px; width:80%; }
   #view-list .choice { flex:1; padding:12px 2px; opacity:.6; font-size:13px; white-space:nowrap; }
   #game-wrap.first-person .control { opacity:.75; }
@@ -45,6 +48,10 @@
   #help table { width:100%; border-collapse:collapse; margin:3px 0; }
   #help th { text-align:left; white-space:nowrap; padding-right:8px; }
   #mode-list .choice { padding:7px 12px; }
+  #level-list { display:flex; gap:6px; width:92%; }
+  #level-list .choice { flex:1; padding:6px 2px; font-size:14px; opacity:.6; white-space:nowrap; }
+  #level-list .choice.on { opacity:1; background:#b8651b; }
+  .slot { display:flex; align-items:center; justify-content:center; border:2px dashed #ffffff33; border-radius:12px; font-size:12px; color:#7f95a5; }
   #result-buttons { display:flex; flex-direction:column; gap:10px; }
   #result-buttons .choice { width:100%; padding:15px 12px; font-size:16px; }
   .choice { background:#263c52; border:3px solid transparent; border-radius:12px; padding:12px 22px; font-size:15px; font-weight:700; }
@@ -86,7 +93,9 @@
       <button class="choice" data-view="first">一人称</button>
     </div>
     <p>2. ステージを選ぶ</p>
+    <div id="level-list"></div>
     <div id="mode-list"></div>
+    <button class="choice" id="random" hidden>🎲 ランダム挑戦</button>
     <div id="help">
       <b>あそび方</b>：足場から落ちずに、ゴール台の奥まで進めばクリア
       <table>
@@ -116,6 +125,9 @@
 /* ===== ゲームの中身（ここから） ===== */
 // ★調整するときは、この CONFIG の数字を変えてください（座標は右ほどx、下ほどyが大きい）
 const CONFIG = {
+  // --- 機能のオンオフ ---
+  randomMode: false,   // true にすると、ホーム画面に「ランダム挑戦」ボタンが出る
+
   // --- 共有 ---
   shareUrl: 'https://kawakousasuke.github.io/DXlike-game/',        // 公開したら、ゲームのURLをここに入れる（例 'https://ユーザー名.github.io/dx-game/'）
   hashtags: ['DX風ゲーム'],  // 共有の文章に付けるタグ（#は書かない）
@@ -124,9 +136,6 @@ const CONFIG = {
   randomStart: true,   // 足場の最初の角度をランダムにする（足場どうしの角度の差は保つ）
   landingSlide: 0.7,   // 落下の勢いが斜面の滑りに変わる割合（0: 変わらない 1: 前の版と同じ）
   landingKeep: 1,      // 着地のときに残る勢い（1: そのまま 0: ぴたっと止まる）
-
-  // --- 回転 ---
-  direction: -1,       // -1: 反時計回り（上面がスタート側へ向かってくる） 1: 時計回り
 
   // --- 走る・ジャンプ ---
   runSpeed: 85,        // 走る速さ
@@ -154,74 +163,181 @@ const CONFIG = {
   shapes: {
     d: { side: 90, sharpDeg: 70 },   // ひし形（side: 一辺, sharpDeg: とがった角）
     x: { arm: 71, half: 20 },        // 十字（arm: 長さ, half: 太さの半分）
-    o: { r: 68, sides: 45 }          // 円柱
+    o: { r: 68, sides: 45 },         // 円柱
+    p: { r: 60, cutR: 50, mouthDeg: 100 },  // パックマン（r: 円の半径, cutR: 切り取る扇形の半径, mouthDeg: 扇形の角度）
+    e: { r: 55, offset: 15 },        // 中心をずらした円（offset: 軸からずれる量）
+    h: { half: 64, tall: 1.3, point: 0 },    // ハート（half: 横幅の半分, tall: 縦の伸ばし具合 1で元の形, point: 下のとがり具合 0〜1）
+    t: { side: 125 }                 // 正三角形（side: 一辺）
   },
 
   // --- 選手の大きさ ---
   bodySize: 1.6     // 見た目と当たり判定が一緒に変わる
 };
 
+// ★ステージの級（ホーム画面のタブ）
+const LEVELS = { easy: '初級', normal: '中級', hard: '上級' };
+const SLOTS = 6;   // 1つの級に並べるマスの数（空きは「改装中」になる）
+
 // ★モードごとのコース。ここに1つ追加すると、ホーム画面にボタンが増えます
-// obstacles は足場の一覧。type: 'd'=ひし形 'x'=十字、x,y=中心の位置、angle=最初の角度
+// level: 'easy'=初級 'normal'=中級 'hard'=上級 ''=未分類（手元のテストでだけ表示）
+// speedDeg: 回転速度（度/秒）
+// obstacles は足場の一覧。x,y=中心の位置、angle=最初の角度
+//   type: 'd'=ひし形 'x'=十字 'o'=円 'p'=パックマン 'e'=ずれた円 'h'=ハート 't'=正三角形
+//   dir: 回転の向き（-1=反時計回り（向かってくる） 1=時計回り）
+//   color: 障害物の色 'red'=赤 'blue'=青 'yellow'=黄 'green'=緑（色の調整は下の DESIGN）
 const MODES = {
   twin: {
+    level: 'easy',
     name: 'デュアルダイヤ', note: 'ひし形 × 2',
-    speedDeg: 30,     // 回転速度（度/秒）
-    start: { x: 0,   y: 430, w: 55 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'd', x: 135, y: 485, angle: 180 },   // 1つ目
-      { type: 'd', x: 320, y: 485, angle: 90 }     // 2つ目
-    ]
-  },
-  dx: {
-    name: 'D&X', note: 'ひし形 ＋ 十字',
-    speedDeg: 22.5,   // 回転速度（度/秒）
+    speedDeg: 30,
     start: { x: 0,   y: 430, w: 60 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
-      { type: 'd', x: 150, y: 485, angle: 195 },
-      { type: 'x', x: 310, y: 485, angle: 45 }
+      { type: 'd', x: 145, y: 485, angle: 180, dir: -1, color: 'yellow' },
+      { type: 'd', x: 320, y: 485, angle: 90, dir: -1, color: 'yellow' }
+    ]
+  },
+  do: {
+    level: 'easy',
+    name: 'ダイヤサークル', note: '円 ＋ ひし形',
+    speedDeg: 30,
+    start: { x: 0,   y: 430, w: 50 },
+    goal:  { x: 412, y: 450, w: 40 },
+    obstacles: [
+      { type: 'd', x: 135, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'o', x: 315, y: 485, angle: 0, dir: -1, color: 'yellow' }
+    ]
+  },
+  dx: {
+    level: 'normal',
+    name: 'D&X', note: 'ひし形 ＋ 十字',
+    speedDeg: 22.5,
+    start: { x: 0,   y: 430, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
+    obstacles: [
+      { type: 'd', x: 150, y: 485, angle: 195, dir: -1, color: 'yellow' },
+      { type: 'x', x: 310, y: 485, angle: 45, dir: -1, color: 'yellow' }
+    ]
+  },
+  oo: {
+    level: 'normal',
+    name: 'ダブルサークル', note: '円 × 2',
+    speedDeg: 30,
+    start: { x: 0,   y: 430, w: 50 },
+    goal:  { x: 415, y: 450, w: 40 },
+    obstacles: [
+      { type: 'o', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'o', x: 314, y: 485, angle: 0, dir: -1, color: 'yellow' }
     ]
   },
   xx: {
+    level: 'hard',
     name: 'ツインX', note: '十字 × 2',
     speedDeg: 24,
     start: { x: 0,   y: 430, w: 60 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
-      { type: 'x', x: 145, y: 485, angle: 0 },   // 1つ目
-      { type: 'x', x: 320, y: 485, angle: 0 }     // 2つ目
-    ]
-  },
-  oo: {
-    name: 'ダブルサークル', note: '円 × 2',
-    speedDeg: 30,
-    start: { x: 0,   y: 430, w: 49 },
-    goal:  { x: 415, y: 450, w: 40 },
-    obstacles: [
-      { type: 'o', x: 144, y: 485, angle: 0 },   // 1つ目
-      { type: 'o', x: 315, y: 485, angle: 0 }    // 2つ目
-    ]
-  },
-  do: {
-    name: 'ダイヤサークル', note: '円 ＋ ひし形',
-    speedDeg: 30,
-    start: { x: 0,   y: 430, w: 45 },
-    goal:  { x: 412, y: 450, w: 40 },
-    obstacles: [
-      { type: 'd', x: 132, y: 485, angle: 0 },   // 1つ目
-      { type: 'o', x: 315, y: 485, angle: 0 }    // 2つ目
+      { type: 'x', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'x', x: 320, y: 485, angle: 0, dir: -1, color: 'yellow' }
     ]
   },
   ox: {
+    level: 'hard',
     name: 'O&X', note: '円 ＋ 十字',
     speedDeg: 24,
     start: { x: 0,   y: 430, w: 55 },
     goal:  { x: 400, y: 450, w: 55 },
     obstacles: [
-      { type: 'o', x: 150, y: 485, angle: 0 },   // 1つ目
-      { type: 'x', x: 317, y: 485, angle: 0 }    // 2つ目
+      { type: 'o', x: 150, y: 485, angle: 0, dir: -1, color: 'red' },
+      { type: 'x', x: 317, y: 485, angle: 0, dir: -1, color: 'blue' }
+    ]
+  },
+  pp: {
+    level: 'normal',
+    name: 'ダブルパックマン', note: 'パックマン型 × 2',
+    speedDeg: 30,
+    start: { x: 0,   y: 430, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
+    obstacles: [
+      { type: 'p', x: 150, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'p', x: 310, y: 485, angle: 180, dir: -1, color: 'yellow' }
+    ]
+  },
+  ee: {
+    level: '',
+    name: 'ゆらゆらサークル', note: 'ずれた円 × 2',
+    speedDeg: 30,
+    start: { x: 0,   y: 430, w: 50 },
+    goal:  { x: 410, y: 450, w: 50 },
+    obstacles: [
+      { type: 'e', x: 135, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'e', x: 310, y: 485, angle: 180, dir: -1, color: 'yellow' }
+    ]
+  },
+  rd: {
+    level: 'easy',
+    name: 'デュアルダイヤリバース', note: '逆回転のひし形×2',
+    speedDeg: 30,
+    start: { x: 0,   y: 430, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
+    obstacles: [
+      { type: 'd', x: 145, y: 485, angle: 180, dir: 1, color: 'yellow' },
+      { type: 'd', x: 320, y: 485, angle: 90, dir: 1, color: 'yellow' }
+    ]
+  },
+  dh: {
+    level: 'hard',
+    name: 'レッドスート', note: 'ひし形 ＋ ハート',
+    speedDeg: 28,
+    start: { x: 0,   y: 430, w: 50 },
+    goal:  { x: 400, y: 450, w: 60 },
+    obstacles: [
+      { type: 'd', x: 135, y: 485, angle: 0, dir: -1, color: 'red' },
+      { type: 'h', x: 310, y: 485, angle: 135, dir: -1, color: 'red' }
+    ]
+  },
+  ot: {
+    level: '',
+    name: 'サークル△', note: '円 ＋ 三角',
+    speedDeg: 26,
+    start: { x: 0,   y: 430, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
+    obstacles: [
+      { type: 'o', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 't', x: 320, y: 485, angle: 0, dir: -1, color: 'yellow' }
+    ]
+  },
+  tx: {
+    level: '',
+    name: '△X', note: '三角 ＋ 十字',
+    speedDeg: 26,
+    start: { x: 0,   y: 430, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
+    obstacles: [
+      { type: 't', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'x', x: 320, y: 485, angle: 0, dir: -1, color: 'yellow' }
+    ]
+  },
+  tt: {
+    level: '',
+    name: 'ツイン△', note: '三角 × 2',
+    speedDeg: 26,
+    start: { x: 0,   y: 430, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
+    obstacles: [
+      { type: 't', x: 145, y: 485, angle: 0, dir: -1, color: 'green' },
+      { type: 't', x: 320, y: 485, angle: 60, dir: -1, color: 'green' }
+    ]
+  },
+  hh: {
+    level: '',
+    name: 'ツインハート', note: 'ハート × 2',
+    speedDeg: 26,
+    start: { x: 0,   y: 430, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
+    obstacles: [
+      { type: 'h', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'h', x: 320, y: 485, angle: 180, dir: -1, color: 'yellow' }
     ]
   }
 };
@@ -235,8 +351,13 @@ const DESIGN = {
   platform: '#CC1111',     // 台
   startTop: '#CC1111',     // スタート台の上の線
   goalTop: '#222222',      // ゴール台の上の線
-  obstacle: '#ffd45c',     // ひし形と十字の色
-  obstacleEdge: '#009900', // ひし形と十字のふち
+  obstacles: {             // 障害物の色（どれを使うかは MODES の color で指定）
+    red:    '#DD5555',     // 赤（トランプのハートの色）
+    blue:   '#4466D3',     // 青（ネイビー寄り）
+    yellow: '#ffd45c',     // 黄
+    green:  '#22BB55'      // 緑
+  },
+  obstacleEdge: '#111111', // 障害物のふち
   axle: '#111111',         // 回転軸
   label: '#12324a',        // コース内の文字
   body: '#2591EB',         // 選手の体
@@ -273,6 +394,40 @@ function localShape(type) {
       return [r * Math.cos(t), r * Math.sin(t)];
     });
   }
+  if (type === 'p') {
+    // 半径 cutR の扇形を、2本の辺の先がちょうど円周に届く位置で切り取る
+    const { r, cutR, mouthDeg } = CONFIG.shapes.p, m = mouthDeg / 2 * Math.PI / 180;
+    const L = Math.min(cutR, r / Math.max(Math.sin(m), 0.001));
+    const d = -L * Math.cos(m) + Math.sqrt(Math.max(0, r*r - (L * Math.sin(m))**2));   // 扇形のかなめの位置
+    const edge = Math.atan2(L * Math.sin(m), d + L * Math.cos(m));
+    const arc = Array.from({ length: 37 }, (_, i) => {
+      const t = edge + i / 36 * (Math.PI * 2 - edge * 2);
+      return [r * Math.cos(t), r * Math.sin(t)];
+    });
+    return [[d,0], ...arc];
+  }
+  if (type === 'e') {
+    const { r, offset } = CONFIG.shapes.e;
+    return Array.from({ length: 45 }, (_, i) => {
+      const t = i / 45 * Math.PI * 2;
+      return [offset + r * Math.cos(t), r * Math.sin(t)];
+    });
+  }
+  if (type === 'h') {
+    const { half, tall, point } = CONFIG.shapes.h, k = half / 16;
+    return Array.from({ length: 48 }, (_, i) => {
+      const t = i / 48 * Math.PI * 2;
+      let x = 16 * Math.sin(t) ** 3;
+      const y = -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t));
+      // 一番幅が広い所（y=-4）より下は、point の分だけ直線の V 字に近づける
+      if (y > -4) x += (Math.sign(x) * 16 * (17 - y) / 21 - x) * point;
+      return [x * k, (y - 2.5) * k * tall];
+    });
+  }
+  if (type === 't') {   // 回転の中心は重心（＝外心）
+    const r = CONFIG.shapes.t.side / Math.sqrt(3);
+    return [-90, 30, 150].map(d => [r * Math.cos(d*Math.PI/180), r * Math.sin(d*Math.PI/180)]);
+  }
   const a = CONFIG.shapes.x.arm, b = CONFIG.shapes.x.half;
   return [[-b,-a],[b,-a],[b,-b],[a,-b],[a,b],[b,b],[b,a],[-b,a],[-b,b],[-a,b],[-a,-b],[-b,-b]];
 }
@@ -283,8 +438,9 @@ function vertices(o) {
 function newGame(modeKey) {
   const mode = MODES[modeKey];
   const turn = CONFIG.randomStart ? Math.random() * Math.PI * 2 : 0;  // 全部の足場に同じ角度を足す
-  const obstacles = mode.obstacles.map(o => ({ type: o.type, x: o.x, y: o.y,
-    angle: o.angle * Math.PI/180 + turn, local: localShape(o.type) }));
+  // 向きに合わせて足すので、逆回りの組でも「動きの途中から始まる」形になる
+  const obstacles = mode.obstacles.map(o => ({ type: o.type, x: o.x, y: o.y, dir: o.dir, color: o.color,
+    angle: o.angle * Math.PI/180 + turn * o.dir, local: localShape(o.type) }));
   return {
     p: { x: CONFIG.playerStartX, y: mode.start.y, vx: 0, vy: 0 },  // x,y は足元の位置
     mode, obstacles,
@@ -309,8 +465,8 @@ function step(g, input, dt) {
   if (g.result) return;
   g.time += dt;
   const p = g.p;
-  const omega = CONFIG.direction * g.mode.speedDeg * Math.PI/180;
-  for (const o of g.obstacles) o.angle += omega * dt;
+  const speed = g.mode.speedDeg * Math.PI/180;
+  for (const o of g.obstacles) o.angle += o.dir * speed * dt;
 
   const move = (input.run ? 1 : 0) - (input.back ? 1 : 0);
   if (input.jump) g.jumpBuffer = CONFIG.jumpBufferTime;
@@ -392,8 +548,8 @@ function step(g, input, dt) {
         const push = q.inside ? q.dist + BODY_R : BODY_R - q.dist;
         p.x += nx * push; p.y += ny * push;
         // 足場の表面が動く速さ
-        const svx = o ? -omega * (q.y - o.y) : 0;
-        const svy = o ?  omega * (q.x - o.x) : 0;
+        const svx = o ? -o.dir * speed * (q.y - o.y) : 0;
+        const svy = o ?  o.dir * speed * (q.x - o.x) : 0;
         const into = (p.vx - svx)*nx + (p.vy - svy)*ny;
         if (into < 0) { p.vx -= into*nx; p.vy -= into*ny; }
         if (h === points[0] && -ny >= minUp && into < 40) {
@@ -415,7 +571,7 @@ function step(g, input, dt) {
 const $ = id => document.getElementById(id);
 const ctx = $('game').getContext('2d');
 let viewMode = 'side';   // 'side' = 横スクロール, 'first' = 一人称
-let modeKey = 'dx', screen = 'home', selected = 0, shownAt = 0;
+let modeKey = 'twin', screen = 'home', selected = 0, shownAt = 0;
 let game = newGame(modeKey), last = 0, accumulator = 0;
 const input = { run:false, back:false, up:false, jump:false };
 
@@ -437,14 +593,59 @@ function show(name) {
   $('overlay').classList.toggle('show', name === 'result');
   $('settings').classList.remove('show');
   if (document.activeElement) document.activeElement.blur();
-  if (name !== 'play') select(name === 'home' ? 2 + Object.keys(MODES).indexOf(modeKey) : 0);
+  if (name === 'home') {
+    setLevel(MODES[modeKey].level);
+    select(choices().findIndex(b => b.dataset.key === modeKey));
+  } else if (name === 'result') select(0);
+}
+// 自己ベスト（この端末だけに保存）
+let best = {};
+try { best = JSON.parse(localStorage.getItem('dx-best')) || {}; } catch (e) {}
+const isDefault = key => !reversed[key] && MODES[key].speedDeg === DEFAULTS[key].speed;
+function saveBest() {   // 結果画面に出す文章を返す
+  if (game.custom) return '設定を変えたので記録しません';
+  const time = Math.round(game.time * 10) / 10, old = best[modeKey];
+  if (old !== undefined && time >= old) return '自己ベスト ' + old.toFixed(1) + ' 秒';
+  best[modeKey] = time;
+  try { localStorage.setItem('dx-best', JSON.stringify(best)); } catch (e) {}
+  return '自己ベスト更新！';
+}
+// ランダム挑戦：級が決まっているステージから、直前とは別のものを選ぶ
+let randomRun = false;
+function startRandom() {
+  const keys = Object.keys(MODES).filter(k => MODES[k].level && k !== modeKey);
+  randomRun = true;
+  start(keys[Math.floor(Math.random() * keys.length)]);
+}
+// 選んだ級のステージだけを表示して、空いたマスを「改装中」で埋める
+function setLevel(level) {
+  for (const b of document.querySelectorAll('#level-list .choice')) b.classList.toggle('on', b.dataset.level === level);
+  for (const el of document.querySelectorAll('.slot')) el.remove();
+  let count = 0;
+  for (const b of document.querySelectorAll('#mode-list .choice')) {
+    b.hidden = MODES[b.dataset.key].level !== level;
+    if (!b.hidden) count++;
+    let el = b.querySelector('.best');
+    if (!el) { el = document.createElement('small'); el.className = 'best'; b.appendChild(el); }
+    const time = best[b.dataset.key];
+    el.textContent = 'ベスト ' + (time === undefined ? '--' : time.toFixed(1) + '秒');
+  }
+  for (; count < SLOTS; count++) {
+    const el = document.createElement('div');
+    el.className = 'slot'; el.textContent = '🚧 改装中';
+    $('mode-list').appendChild(el);
+  }
 }
 function start(key) {
   modeKey = key; game = newGame(key); accumulator = 0;
+  game.custom = !isDefault(key);
   showSettings();
   show('play');
 }
-function reset() { start(modeKey); }
+function reset() {
+  if (randomRun && screen === 'result') startRandom();   // 結果画面からは次のコースへ
+  else start(modeKey);
+}
 function polygon(v, fill, stroke) {
   ctx.beginPath();
   v.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
@@ -500,14 +701,16 @@ function drawFirstPerson() {
   ctx.fillStyle = DESIGN.water; ctx.fillRect(0, horizon, 450, 800 - horizon);
 
   // 目のほうを向いている面を集める
-  const solids = game.obstacles.map(o => ({ round: o.type === 'o', v: vertices(o), color: DESIGN.obstacle, edge: DESIGN.obstacleEdge }));
+  // smooth(i): i番目の面が曲面の一部なら true（区切り線を描かない）
+  const smooth = o => i => 'oe'.includes(o.type) || (o.type === 'h' && ![0,23,24,47].includes(i)) || (o.type === 'p' && i > 0 && i < o.local.length - 1);
+  const solids = game.obstacles.map(o => ({ smooth: smooth(o), v: vertices(o), color: DESIGN.obstacles[o.color] || DESIGN.obstacles.yellow, edge: DESIGN.obstacleEdge }));
   for (const key of ['start','goal']) {
     const r = game.mode[key];
     solids.push({ v: [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+CONFIG.platformH],[r.x,r.y+CONFIG.platformH]],
       color: DESIGN.platform, edge: DESIGN.startTop, goal: key === 'goal' ? r : null });
   }
   const faces = [];
-  for (const { v, color, edge, goal, round } of solids) {
+  for (const { v, color, edge, goal, smooth } of solids) {
     let area = 0;
     v.forEach(([x, y], i) => { const [x2, y2] = v[(i+1) % v.length]; area += x*y2 - x2*y; });
     v.forEach((p1, i) => {
@@ -515,7 +718,7 @@ function drawFirstPerson() {
       const len = Math.hypot(p2[0]-p1[0], p2[1]-p1[1]);
       const sign = area > 0 ? 1 : -1;
       const nx = sign * (p2[1]-p1[1]) / len, ny = -sign * (p2[0]-p1[0]) / len;   // 面の外向き
-      if ((ex - p1[0]) * nx + (ey - p1[1]) * ny > 0.01) faces.push({ p1, p2, nx, ny, color, edge, goal, round });
+      if ((ex - p1[0]) * nx + (ey - p1[1]) * ny > 0.01) faces.push({ p1, p2, nx, ny, color, edge, goal, round: !!smooth && smooth(i) });
     });
   }
   // 奥の面から順に描く
@@ -610,7 +813,7 @@ function draw() {
     ctx.fillText(label, r.x + r.w/2, r.y + 32);
   }
   for (const o of game.obstacles) {
-    polygon(vertices(o), DESIGN.obstacle, DESIGN.obstacleEdge);
+    polygon(vertices(o), DESIGN.obstacles[o.color] || DESIGN.obstacles.yellow, DESIGN.obstacleEdge);
     ctx.beginPath(); ctx.arc(o.x,o.y,8,0,Math.PI*2); ctx.fillStyle = DESIGN.axle; ctx.fill();
   }
   // 選手（足元が p.x, p.y）
@@ -640,7 +843,8 @@ function frame(t) {
     if (!before && game.result) {
       const ok = game.result === 'clear';
       $('overlay-title').textContent = ok ? 'クリア！' : '落水！';
-      $('overlay-text').textContent = ok ? 'タイム ' + game.time.toFixed(1) + ' 秒' : 'ジャンプのタイミングを変えて再挑戦しよう。';
+      $('restart').textContent = randomRun ? '次のランダムコースへ' : 'リトライ';
+      $('overlay-text').textContent = (randomRun ? MODES[modeKey].name + '\n' : '') + (ok ? 'タイム ' + game.time.toFixed(1) + ' 秒\n' + saveBest() : 'ジャンプのタイミングを変えて再挑戦しよう。');
       for (const b of document.querySelectorAll('.share')) b.hidden = !ok;
       $('share').textContent = '共有する';
       show('result');
@@ -678,17 +882,30 @@ addEventListener('keyup', e => { if (KEYS[e.code]) press(KEYS[e.code], false); }
 addEventListener('blur', () => { press('run',false); press('back',false); press('up',false); });
 addEventListener('contextmenu', e => e.preventDefault());
 
-const DEFAULTS = { direction: CONFIG.direction,
-  speed: Object.fromEntries(Object.entries(MODES).map(([key, m]) => [key, m.speedDeg])) };
+const DEFAULTS = Object.fromEntries(Object.entries(MODES).map(([key, m]) =>
+  [key, { speed: m.speedDeg, dirs: m.obstacles.map(o => o.dir) }]));
+let reversed = {};
 function showSettings() {
   $('speed').value = MODES[modeKey].speedDeg;
   $('speed-value').textContent = MODES[modeKey].speedDeg + '°/秒';
-  $('direction').textContent = '回転: ' + (CONFIG.direction < 0 ? '反時計回り（向かってくる）' : '時計回り');
+  $('direction').textContent = '回転の向き: ' + (reversed[modeKey] ? '反対' : '通常');
+}
+function reverse() {
+  reversed[modeKey] = !reversed[modeKey];
+  for (const o of MODES[modeKey].obstacles) o.dir *= -1;
+  for (const o of game.obstacles) o.dir *= -1;
+  showSettings();
 }
 $('gear').onclick = () => $('settings').classList.toggle('show');
-$('speed').oninput = () => { MODES[modeKey].speedDeg = Number($('speed').value); showSettings(); };
-$('direction').onclick = () => { CONFIG.direction *= -1; showSettings(); };
-$('defaults').onclick = () => { CONFIG.direction = DEFAULTS.direction; MODES[modeKey].speedDeg = DEFAULTS.speed[modeKey]; showSettings(); };
+$('speed').oninput = () => { game.custom = true; MODES[modeKey].speedDeg = Number($('speed').value); showSettings(); };
+$('direction').onclick = () => { game.custom = true; reverse(); };
+$('random').hidden = !CONFIG.randomMode;
+$('random').onclick = startRandom;
+$('defaults').onclick = () => {
+  if (reversed[modeKey]) reverse();
+  MODES[modeKey].speedDeg = DEFAULTS[modeKey].speed;
+  showSettings();
+};
 function setView(v) {
   viewMode = v;
   $('game-wrap').classList.toggle('first-person', v === 'first');
@@ -725,8 +942,18 @@ for (const [key, mode] of Object.entries(MODES)) {
   const b = document.createElement('button');
   b.className = 'choice';
   b.innerHTML = mode.name + '<small>' + mode.note + '</small>';
-  b.onclick = () => start(key);
+  b.dataset.key = key;
+  b.onclick = () => { randomRun = false; start(key); };
   $('mode-list').appendChild(b);
+}
+// 級のタブ。「未分類」は手元のテストでだけ出る（公開ページには出ない）
+const tabs = Object.entries(LEVELS);
+if (!location.hostname.endsWith('github.io') && Object.values(MODES).some(m => !m.level)) tabs.push(['', '未分類']);
+for (const [level, label] of tabs) {
+  const b = document.createElement('button');
+  b.className = 'choice'; b.textContent = label; b.dataset.level = level;
+  b.onclick = () => { setLevel(level); b.blur(); select(choices().indexOf(b)); };
+  $('level-list').appendChild(b);
 }
 document.documentElement.style.setProperty('--button', DESIGN.button);
 document.documentElement.style.setProperty('--jump', DESIGN.jumpButton);
