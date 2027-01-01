@@ -23,7 +23,7 @@
   };
   window.show = name => {                 // 画面の切り替え
     originalShow(name);
-    if (name === 'result' && ticket) {
+    if (name === 'result' && ticket && !game.custom) {   // 速度を変えたプレイは、クリア率に入れない
       const current = ticket, result = game.result;   // 'clear' か 'fall'
       ticket = null;
       current.then(t => t && t.ticket && call({ a: 'finish', ticket: t.ticket, result })
