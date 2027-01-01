@@ -9,7 +9,7 @@
 <style>
   :root { color-scheme: dark; }
   * { box-sizing:border-box; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
-  #gear { display:none; }
+  /* #gear { display:none; } */
   html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#101923; color:#fff; font-family:system-ui,-apple-system,sans-serif; touch-action:none; }
   body { display:flex; align-items:center; justify-content:center; }
   #game-wrap { position:relative; width:min(100vw,56.25vh); height:min(100vh,177.78vw); width:min(100vw,56.25dvh); height:min(100dvh,177.78vw); overflow:hidden; }
@@ -76,7 +76,7 @@
   <div id="settings">
     <div>回転速度 <b id="speed-value"></b></div>
     <input id="speed" type="range" min="0" max="90" step="2.5">
-    <button id="direction"></button>
+    <div style="margin:4px 0;color:#ffd45c">速度を変えたプレイは記録されません</div>
     <button id="defaults">初期値に戻す</button>
     <button id="settings-home">ホームに戻る</button>
   </div>
@@ -179,10 +179,10 @@ const CONFIG = {
     h: { half: 64, tall: 1.3, point: 0 },    // ハート（half: 横幅の半分, tall: 縦の伸ばし具合 1で元の形, point: 下のとがり具合 0〜1）
     tr: { side: 125 },                // 正三角形（side: 一辺）
     sq: { side: 105 },                // 正方形（side: 一辺）
-    y: { arm: 75, half: 16 },        // Y字（arm: 腕の長さ, half: 太さの半分）
+    y: { arm: 70, half: 16 },        // Y字（arm: 腕の長さ, half: 太さの半分）
     r: { w: 140, h: 40 },            // 長方形（w: 長い辺, h: 短い辺）
     st: { r: 70 },                            // 星 {5/2}（r: 中心から先端まで）
-    b: { r: 28, dist: 50 },           // 離れた2つの玉（r: 玉の半径, dist: 軸から玉の中心まで）
+    b: { r: 27, dist: 48 },           // 離れた2つの玉（r: 玉の半径, dist: 軸から玉の中心まで）
     hc: { r: 80 },                            // 半円（r: 半径。回転の中心は元の円の中心）
     g: { r: 68, tooth: 10, teeth: 10 },       // 歯車（r: 外側の半径, tooth: 歯の高さ, teeth: 歯の数）
     ta: { side: 106 },                        // 田の左上と右下を切り取った形（side: 全体の一辺）
@@ -324,7 +324,7 @@ const MODES = {
     ]
   },
   ot: {
-    level: 'normal',
+    level: 'easy',
     name: 'サークル△', note: '円 ＋ 三角',
     speedDeg: 30,
     start: { x: 0,   y: 430, w: 50 },
@@ -341,18 +341,18 @@ const MODES = {
     start: { x: 0,   y: 430, w: 60 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
-      { type: 'tr', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'tr', x: 135, y: 485, angle: 0, dir: -1, color: 'yellow' },
       { type: 'x', x: 320, y: 485, angle: 0, dir: -1, color: 'yellow' }
     ]
   },
   tt: {
     level: '',
     name: 'ツイン△', note: '三角 × 2',
-    speedDeg: 26,
+    speedDeg: 30,
     start: { x: 0,   y: 430, w: 60 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
-      { type: 'tr', x: 145, y: 485, angle: 0, dir: -1, color: 'green' },
+      { type: 'tr', x: 150, y: 485, angle: 0, dir: -1, color: 'green' },
       { type: 'tr', x: 320, y: 485, angle: 60, dir: -1, color: 'green' }
     ]
   },
@@ -378,17 +378,6 @@ const MODES = {
       { type: 'h', x: 320, y: 485, angle: 75, dir: -1, color: 'yellow' }
     ]
   },
-  ss: {
-    level: '',
-    name: 'ツイン正方形', note: '正方形 × 2',
-    speedDeg: 26,
-    start: { x: 0,   y: 430, w: 60 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'sq', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'sq', x: 320, y: 485, angle: 45, dir: -1, color: 'yellow' }
-    ]
-  },
   yy: {
     level: '',
     name: 'ツインY', note: 'Y字 × 2',
@@ -396,8 +385,8 @@ const MODES = {
     start: { x: 0,   y: 430, w: 60 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
-      { type: 'y', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'y', x: 320, y: 485, angle: 60, dir: -1, color: 'yellow' }
+      { type: 'y', x: 150, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'y', x: 310, y: 485, angle: 60, dir: -1, color: 'yellow' }
     ]
   },
   rr: {
@@ -423,14 +412,14 @@ const MODES = {
     ]
   },
   bb: {
-    level: '',
-    name: 'ツインボール', note: '離れた玉 × 2',
+    level: 'normal',
+    name: 'シリウス＆プロキオン', note: '離れた玉 × 2 × 2',
     speedDeg: 30,
     start: { x: 0,   y: 430, w: 50 },
     goal:  { x: 410, y: 450, w: 50 },
     obstacles: [
       { type: 'b', x: 140, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'b', x: 320, y: 485, angle: 270, dir: -1, color: 'yellow' }
+      { type: 'b', x: 316, y: 485, angle: 270, dir: -1, color: 'yellow' }
     ]
   },
   tee: {
@@ -456,10 +445,10 @@ const MODES = {
     ]
   },
   gg: {
-    level: '',
+    level: 'hard',
     name: 'ツインギア', note: '歯車 × 2',
     speedDeg: 26,
-    start: { x: 0,   y: 430, w: 60 },
+    start: { x: 0,   y: 430, w: 50 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
       { type: 'g', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
@@ -502,10 +491,10 @@ const MODES = {
     ]
   },
   hx: {
-    level: '',
-    name: 'ツイン六角', note: '正六角形 × 2',
-    speedDeg: 26,
-    start: { x: 0,   y: 430, w: 60 },
+    level: 'normal',
+    name: 'ツインハニカム', note: '正六角形 × 2',
+    speedDeg: 27,
+    start: { x: 0,   y: 430, w: 50 },
     goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
       { type: 'hx', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
@@ -881,7 +870,7 @@ function show(name) {
 // 自己ベスト（この端末だけに保存）
 let best = {};
 try { best = JSON.parse(localStorage.getItem('dx-best')) || {}; } catch (e) {}
-const isDefault = key => !reversed[key] && MODES[key].speedDeg === DEFAULTS[key].speed;
+const isDefault = key => MODES[key].speedDeg === DEFAULTS[key].speed;
 const bestKey = key => MODES[key].weight ? key + '_weight' : key;
 function saveBest() {   // 結果画面に出す文章を返す
   if (game.custom) return '設定を変えたので記録しません';
@@ -1200,32 +1189,22 @@ addEventListener('blur', () => { press('run',false); press('back',false); press(
 addEventListener('contextmenu', e => e.preventDefault());
 
 const DEFAULTS = Object.fromEntries(Object.entries(MODES).map(([key, m]) =>
-  [key, { speed: m.speedDeg, dirs: m.obstacles.map(o => o.dir) }]));
-let reversed = {};
+  [key, { speed: m.speedDeg }]));
 function showSettings() {
   $('speed').value = MODES[modeKey].speedDeg;
   $('speed-value').textContent = MODES[modeKey].speedDeg + '°/秒';
-  $('direction').textContent = '回転の向き: ' + (reversed[modeKey] ? '反対' : '通常');
-  const weight = !!MODES[modeKey].weight;   // 自重のステージは速さと向きを変えない
-  $('speed').disabled = $('direction').disabled = weight;
+  const weight = !!MODES[modeKey].weight;   // 自重のステージは速さを変えない
+  $('speed').disabled = weight;
   if (weight) $('speed-value').textContent = '自重で回転';
-}
-function reverse() {
-  reversed[modeKey] = !reversed[modeKey];
-  for (const o of MODES[modeKey].obstacles) o.dir *= -1;
-  for (const o of game.obstacles) o.dir *= -1;
-  showSettings();
 }
 $('gear').onclick = () => $('settings').classList.toggle('show');
 $('speed').oninput = () => { game.custom = true; MODES[modeKey].speedDeg = Number($('speed').value); showSettings(); };
-$('direction').onclick = () => { game.custom = true; reverse(); };
 $('random').hidden = !CONFIG.randomMode;
 $('random').onclick = startRandom;
 $('chain').hidden = !CONFIG.chainMode;
 $('chain').onclick = startChain;
 $('extra').hidden = !CONFIG.randomMode && !CONFIG.chainMode;
 $('defaults').onclick = () => {
-  if (reversed[modeKey]) reverse();
   MODES[modeKey].speedDeg = DEFAULTS[modeKey].speed;
   showSettings();
 };
