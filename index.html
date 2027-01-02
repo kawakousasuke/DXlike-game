@@ -290,17 +290,6 @@ const MODES = {
       { type: 'p', x: 310, y: 485, angle: 180, dir: -1, color: 'yellow' }
     ]
   },
-  ee: {
-    level: '',
-    name: 'ゆらゆらサークル', note: 'ずれた円 × 2',
-    speedDeg: 30,
-    start: { x: 0,   y: 430, w: 50 },
-    goal:  { x: 410, y: 450, w: 50 },
-    obstacles: [
-      { type: 'e', x: 135, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'e', x: 310, y: 485, angle: 180, dir: -1, color: 'yellow' }
-    ]
-  },
   rd: {
     level: 'normal',
     name: 'デュアルダイヤリバース', note: '逆回転のひし形×2',
@@ -313,7 +302,7 @@ const MODES = {
     ]
   },
   dh: {
-    level: 'normal',
+    level: 'easy',
     name: 'レッドスート', note: 'ひし形 ＋ ハート',
     speedDeg: 28,
     start: { x: 0,   y: 430, w: 50 },
@@ -334,28 +323,6 @@ const MODES = {
       { type: 'tr', x: 325, y: 485, angle: 0, dir: -1, color: 'yellow' }
     ]
   },
-  tx: {
-    level: '',
-    name: '△X', note: '三角 ＋ 十字',
-    speedDeg: 26,
-    start: { x: 0,   y: 430, w: 60 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'tr', x: 135, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'x', x: 320, y: 485, angle: 0, dir: -1, color: 'yellow' }
-    ]
-  },
-  tt: {
-    level: '',
-    name: 'ツイン△', note: '三角 × 2',
-    speedDeg: 30,
-    start: { x: 0,   y: 430, w: 60 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'tr', x: 150, y: 485, angle: 0, dir: -1, color: 'green' },
-      { type: 'tr', x: 320, y: 485, angle: 60, dir: -1, color: 'green' }
-    ]
-  },
   hh: {
     level: 'easy',
     name: '両想い', note: 'ハート × 2',
@@ -365,39 +332,6 @@ const MODES = {
     obstacles: [
       { type: 'h', x: 135, y: 485, angle: 0, dir: -1, color: 'red' },
       { type: 'h', x: 324, y: 485, angle: 120, dir: -1, color: 'red' }
-    ]
-  },
-  xh: {
-    level: '',
-    name: '片想い', note: '十字 + ハート',
-    speedDeg: 33,
-    start: { x: 0,   y: 430, w: 60 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'x', x: 135, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'h', x: 320, y: 485, angle: 75, dir: -1, color: 'yellow' }
-    ]
-  },
-  yy: {
-    level: '',
-    name: 'ツインY', note: 'Y字 × 2',
-    speedDeg: 26,
-    start: { x: 0,   y: 430, w: 60 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'y', x: 150, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'y', x: 310, y: 485, angle: 60, dir: -1, color: 'yellow' }
-    ]
-  },
-  rr: {
-    level: '',
-    name: 'ツイン長方形', note: '長方形 × 2',
-    speedDeg: 26,
-    start: { x: 0,   y: 430, w: 60 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'r', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'r', x: 320, y: 485, angle: 90, dir: -1, color: 'yellow' }
     ]
   },
   kk: {
@@ -422,28 +356,6 @@ const MODES = {
       { type: 'b', x: 316, y: 485, angle: 270, dir: -1, color: 'yellow' }
     ]
   },
-  tee: {
-    level: '',
-    name: 'ツインT', note: 'T字 × 2',
-    speedDeg: 26,
-    start: { x: 0,   y: 430, w: 60 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'te', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'te', x: 320, y: 485, angle: 180, dir: -1, color: 'yellow' }
-    ]
-  },
-  hc: {
-    level: '',
-    name: 'ツイン半円', note: '半円 × 2',
-    speedDeg: 26,
-    start: { x: 0,   y: 430, w: 60 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'hc', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'hc', x: 320, y: 485, angle: 180, dir: -1, color: 'yellow' }
-    ]
-  },
   gg: {
     level: 'hard',
     name: 'ツインギア', note: '歯車 × 2',
@@ -453,41 +365,6 @@ const MODES = {
     obstacles: [
       { type: 'g', x: 145, y: 485, angle: 0, dir: -1, color: 'blue' },
       { type: 'g', x: 318, y: 485, angle: 18, dir: -1, color: 'blue' }
-    ]
-  },
-  oow: {
-    level: '',
-    weight: 'back',
-    power: 1,         // 回す力の強さ
-    friction: 0.5,    // 軸の摩擦
-    name: '自重サークル', note: '円 × 2',
-    start: { x: 0,   y: 430, w: 50 },
-    goal:  { x: 415, y: 450, w: 40 },
-    obstacles: [
-      { type: 'o', x: 145, y: 485, angle: 0, color: 'yellow' },
-      { type: 'o', x: 314, y: 485, angle: 0, color: 'yellow' }
-    ]
-  },
-  ta: {
-    level: '',
-    name: 'ツイン田', note: '田の2マス × 2',
-    speedDeg: 26,
-    start: { x: 0,   y: 430, w: 60 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'ta', x: 150, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'ta', x: 315, y: 485, angle: 90, dir: -1, color: 'yellow' }
-    ]
-  },
-  el: {
-    level: '',
-    name: 'ツイン楕円', note: '楕円 × 2',
-    speedDeg: 26,
-    start: { x: 0,   y: 430, w: 60 },
-    goal:  { x: 400, y: 450, w: 60 },
-    obstacles: [
-      { type: 'el', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
-      { type: 'el', x: 320, y: 485, angle: 90, dir: -1, color: 'yellow' }
     ]
   },
   hx: {
@@ -501,19 +378,39 @@ const MODES = {
       { type: 'hx', x: 320, y: 485, angle: 30, dir: -1, color: 'yellow' }
     ]
   },
-  ddw: {
-    level: '',
-    weight: 'both',
-    power: 0.2,         // 回す力の強さ
-    friction: 0.8,    // 軸の摩擦
-    name: '自重ダイヤ', note: 'ダイヤ × 2',
+  tt: {
+    level: 'normal',
+    name: 'ツイン△', note: '三角 × 2',
+    speedDeg: 30,
     start: { x: 0,   y: 430, w: 50 },
-    goal:  { x: 415, y: 450, w: 40 },
+    goal:  { x: 400, y: 450, w: 60 },
     obstacles: [
-      { type: 'o', x: 145, y: 485, angle: 0, color: 'yellow' },
-      { type: 'd', x: 314, y: 485, angle: 0, color: 'yellow' }
+      { type: 'tr', x: 140, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'tr', x: 320, y: 485, angle: 90, dir: -1, color: 'yellow' }
     ]
-  }  
+  },
+  broken: {
+    level: 'normal',
+    name: 'デュアルダイヤブロークン', note: '周期がずれてる',
+    speedDeg: 30,
+    start: { x: 0,   y: 430, w: 60 },
+    goal:  { x: 400, y: 450, w: 60 },
+    obstacles: [
+      { type: 'd', x: 145, y: 485, angle: 0, dir: -1, color: 'yellow' },
+      { type: 'd', x: 320, y: 485, angle: 110, dir: -1, color: 'yellow' }
+    ]
+  },
+  xh: {
+    level: 'hard',
+    name: '片想い', note: '十字 + ハート',
+    speedDeg: 30,
+    start: { x: 0,   y: 430, w: 50 },
+    goal:  { x: 410, y: 450, w: 50 },
+    obstacles: [
+      { type: 'x', x: 125, y: 485, angle: 0, dir: -1, color: 'blue' },
+      { type: 'h', x: 315, y: 485, angle: 60, dir: -1, color: 'red' }
+    ]
+  },
 };
 
 // ★自重で回るステージ全体の設定（回す力と摩擦は、各ステージの power と friction で決める）
